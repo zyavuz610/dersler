@@ -80,25 +80,6 @@ System.out.println(ad); // Çıktı: "ALI"
 
 Bu konu Java mülakatlarının ve öğrenci sınavlarının **1 numaralı sorusudur**:
 
-```mermaid
-flowchart TD
-    subgraph STACK [Stack Bellek - Değişkenler]
-        s1["s1 (Referans)"]
-        s2["s2 (Referans)"]
-        s3["s3 (Referans)"]
-    end
-
-    subgraph HEAP [Heap Bellek]
-        subgraph POOL [String Constant Pool]
-            objPool["'Java' Nesnesi (Adres: 0x101)"]
-        end
-        objHeap["'Java' Nesnesi (Adres: 0x202)"]
-    end
-
-    s1 -->|İşaret eder| objPool
-    s2 -->|İşaret eder| objPool
-    s3 -->|İşaret eder| objHeap
-```
 
 * **`==` Operatörü:** İki değişkenin **bellekteki referanslarını (adreslerini)** karşılaştırır.
 * **`.equals()` Metodu:** Değişkenlerin işaret ettiği nesnelerin **karakter içeriklerinin aynı olup olmadığına** bakar.
