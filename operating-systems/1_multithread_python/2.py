@@ -1,82 +1,62 @@
+
 """
-Örnek 2: Thread'lere Parametre Aktarımı (args ve kwargs Kullanımı)
-Konu: İşletim Sistemleri - İş Parçacıklarına Veri / Argüman Geçirme
+Örnek 1: Temel Thread Kullanımı (3 Ayrı Fonksiyon ve 3 Ayrı Değişken)
+Konu: İşletim Sistemleri - Çoklu İş Parçacığı (Multithreading) Temelleri
 
 Bu örnekte:
-- 1. örnekteki 3 ayrı fonksiyon (dosya_indir, veri_isle, log_yaz) parametre alacak
-  şekilde genişletilir.
-- Thread nesneleri yine liste kullanılmadan t1, t2 ve t3 değişkenlerinde tutulur.
-- threading.Thread() içinde args (tuple) ve kwargs (sözlük) ile parametre aktarımı
-  gösterilir.
+- Her thread için ayrı bir fonksiyon tanımlanır.
+- Thread nesneleri bir listede değil, t1, t2 ve t3 şeklinde ayrı değişkenlerde tutulur.
+- start() ile eşzamanlı (concurrent) yürütme başlatılır, join() ile ana thread'in
+  diğer thread'lerin bitmesini beklemesi sağlanır.
 """
 
 import threading
 import time
 
 
-def dosya_indir(dosya_adi: str, toplam_mb: int, parca_mb: int):
-    """Verilen boyut ve parça miktarına göre dosya indirme işlemini simüle eder."""
+def dosya_indir():
+    """1. thread'in çalıştıracağı fonksiyon."""
     ad = threading.current_thread().name
-    indirilen = 0
-    while indirilen < toplam_mb:
-        indirilen = min(indirilen + parca_mb, toplam_mb)
-        yuzde = int((indirilen / toplam_mb) * 100)
-        print(f"[{ad}] {dosya_adi} indiriliyor: {indirilen}/{toplam_mb} MB (%{yuzde})")
-        time.sleep(0.20)
-    print(f"[{ad}] {dosya_adi} indirme tamamlandı.")
+    for adim in range(1, 4):
+        print(f"[{ad}] Dosya indiriliyor... (%{adim * 33})")
+        time.sleep(1.25)
+    print(f"[{ad}] Dosya indirme tamamlandı.")
 
 
-def veri_isle(sayilar: list[int], carpan: int):
-    """Gelen sayı listesini verilen çarpanla işleyip toplamını hesaplar."""
+def veri_isle():
+    """2. thread'in çalıştıracağı fonksiyon."""
     ad = threading.current_thread().name
-    toplam = 0
-    for sayi in sayilar:
-        islenen = sayi * carpan
-        toplam += islenen
-        print(f"[{ad}] {sayi} x {carpan} = {islenen} (Ara toplam: {toplam})")
-        time.sleep(0.18)
-    print(f"[{ad}] Veri işleme bitti. Nihai toplam: {toplam}")
+    for paket in range(1, 4):
+        print(f"[{ad}] Veri paketi #{paket} işleniyor...")
+        time.sleep(1.)
+    print(f"[{ad}] Veri işleme tamamlandı.")
 
 
-def log_yaz(seviye: str, kayit_sayisi: int, bekleme_sn: float):
-    """Belirtilen log seviyesi ve tekrar sayısına göre sistem günlüğü yazar."""
+def log_yaz():
+    """3. thread'in çalıştıracağı fonksiyon."""
     ad = threading.current_thread().name
-    for i in range(1, kayit_sayisi + 1):
-        print(f"[{ad}] [{seviye}] Sistem olayı #{i} kaydedildi.")
-        time.sleep(bekleme_sn)
-    print(f"[{ad}] Toplam {kayit_sayisi} adet {seviye} kaydı tamamlandı.")
+    for kayit in range(1, 4):
+        print(f"[{ad}] Sistem günlüğü (log) #{kayit} kaydedildi.")
+        time.sleep(1.15)
+    print(f"[{ad}] Günlük kaydı tamamlandı.")
 
 
 if __name__ == "__main__":
-    print("[Ana Thread] Parametreli thread örnekleri başlıyor...\n")
+    print("[Ana Thread] Program başladı.\n")
 
-    # 1. Thread: konumsal parametreler (args) ile
-    t1 = threading.Thread(
-        target=dosya_indir,
-        args=("ders_notlari.pdf", 120, 40),
-        name="Thread-1-Indirme",
-    )
+    # 3 thread, liste kullanmadan doğrudan ayrı değişkenlerde oluşturulur
+    t1 = threading.Thread(target=dosya_indir, name="Thread-1-Indirme")
+    t2 = threading.Thread(target=veri_isle, name="Thread-2-Isleme")
+    t3 = threading.Thread(target=log_yaz, name="Thread-3-Log")
 
-    # 2. Thread: konumsal parametreler (args) ile liste ve çarpan aktarımı
-    t2 = threading.Thread(
-        target=veri_isle,
-        args=([10, 20, 30, 40], 2),
-        name="Thread-2-Isleme",
-    )
-
-    # 3. Thread: isimli parametreler (kwargs) ile
-    t3 = threading.Thread(
-        target=log_yaz,
-        kwargs={"seviye": "INFO", "kayit_sayisi": 4, "bekleme_sn": 0.15},
-        name="Thread-3-Log",
-    )
-
+    # Thread'leri başlat (run() değil, start() çağrılır!)
     t1.start()
     t2.start()
     t3.start()
 
+    # Ana thread'in, 3 thread de işini bitirene kadar beklemesini sağla
     t1.join()
     t2.join()
     t3.join()
 
-    print("\n[Ana Thread] Tüm parametreli thread'ler tamamlandı.")
+    print("\n[Ana Thread] Tüm thread'ler tamamlandı, program sonlandı.")
