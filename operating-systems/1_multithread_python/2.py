@@ -50,13 +50,13 @@ if __name__ == "__main__":
     t3 = threading.Thread(target=log_yaz, name="Thread-3-Log")
 
     # Thread'leri başlat (run() değil, start() çağrılır!)
+    t3.start()
     t1.start()
     t2.start()
-    t3.start()
 
     # Ana thread'in, 3 thread de işini bitirene kadar beklemesini sağla
-    t1.join()
     t2.join()
+    t1.join()
     t3.join()
 
     print("\n[Ana Thread] Tüm thread'ler tamamlandı, program sonlandı.")

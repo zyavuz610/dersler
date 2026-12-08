@@ -31,7 +31,7 @@ def sayaci_artir(tekrar: int):
 
 
 if __name__ == "__main__":
-    THREAD_SAYISI = 4
+    THREAD_SAYISI = 1
     ARTIS_SAYISI = 1000
     beklenen = THREAD_SAYISI * ARTIS_SAYISI
 
