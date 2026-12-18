@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1.5 do - while Döngüsü</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    @media (max-width: 780px) { .compare-grid { grid-template-columns: 1fr; } }
+    .cmp-panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .cmp-head {
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cmp-head.while-h { background: #eff6ff; color: #1e3a8a; }
+    .cmp-head.do-h { background: #dcfce7; color: #166534; }
+    .menu-sim {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🔁 <code>do - while</code> Döngüsü (Önce Çalıştır, Sonra Kontrol Et)</h2>
+      <ul class="summary-list">
+        <li><code>do { ... } while (koşul);</code> yapısında gövde <strong>önce çalışır</strong>, koşul <strong>sonda kontrol edilir</strong>. (Sondaki noktalı virgül <code>;</code> zorunludur!)</li>
+        <li><strong>Kritik Fark:</strong> Koşul başlangıçta <code>false</code> bile olsa <code>while</code> <strong>0 kez</strong>, <code>do-while</code> ise <strong>en az 1 kez</strong> çalışır!</li>
+        <li>Kullanıcıya en az bir kez menü göstermek veya geçerli bir girdi alana kadar tekrar sormak için idealdir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>⚖️ Canlı Karşılaştırma: <code>while</code> vs <code>do - while</code></h2>
+      <div class="control-row">
+        <div class="control-group">
+          <label for="dw-start">Başlangıç (x =)</label>
+          <input type="number" id="dw-start" value="10">
+        </div>
+        <div class="control-group">
+          <label for="dw-limit">Koşul: x &lt; Sınır</label>
+          <input type="number" id="dw-limit" value="5">
+        </div>
+        <div class="control-group">
+          <label for="dw-step">Artış (x +=)</label>
+          <input type="number" id="dw-step" min="1" value="1">
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="run-btn">▶ İkisini Karşılaştır</button>
+        <button class="btn btn-warn" id="btn-false-start">⚡ Başta False Kanıtı (x=10, x&lt;5)</button>
+        <button class="btn btn-secondary" id="btn-true-start">✅ Normal Çalışma (x=1, x&lt;5)</button>
+      </div>
+
+      <div class="compare-grid">
+        <div class="cmp-panel">
+          <div class="cmp-head while-h">
+            <span>while (x &lt; sinir)</span>
+            <span class="badge" id="while-count">0 kez</span>
+          </div>
+          <pre class="code-box" id="code-while" style="margin:0; border-radius:0;"></pre>
+          <div class="console-box" id="console-while" style="border-radius:0; min-height:105px;"></div>
+        </div>
+
+        <div class="cmp-panel">
+          <div class="cmp-head do-h">
+            <span>do { ... } while (x &lt; sinir);</span>
+            <span class="badge badge-success" id="do-count">0 kez</span>
+          </div>
+          <pre class="code-box" id="code-do" style="margin:0; border-radius:0;"></pre>
+          <div class="console-box" id="console-do" style="border-radius:0; min-height:105px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>📱 Gerçek Hayat Örneği: <code>do - while</code> Menü Simülatörü</h2>
+      <p style="margin-top:0; font-size:0.9rem; color:var(--muted);">
+        Aşağıdaki butonlara tıklayarak kullanıcı seçimlerini simüle edin. Menü önce ekrana basılır, <code>0 - Çıkış</code> seçilene kadar (<code>secim != 0</code>) döngü devam eder.
+      </p>
+      <div class="menu-sim">
+        <button class="btn btn-secondary" onclick="menuPick(1)">1 — Bakiye Görüntüle</button>
+        <button class="btn btn-secondary" onclick="menuPick(2)">2 — Para Yatır (+100 TL)</button>
+        <button class="btn btn-secondary" onclick="menuPick(3)">3 — Para Çek (-50 TL)</button>
+        <button class="btn btn-danger" onclick="menuPick(0)">0 — Çıkış (Döngüyü Bitir)</button>
+        <button class="btn btn-primary" onclick="menuReset()">🔄 Menüyü Yeniden Başlat</button>
+      </div>
+      <div class="lab-grid">
+        <div>
+          <div class="code-header"><span>MenuSim.java</span><span>do-while Kalıbı</span></div>
+          <pre class="code-box" id="java-code"></pre>
+        </div>
+        <div>
+          <div class="console-header"><span>Menü Terminal Akışı</span><span id="menu-status">Döngü Açık (secim != 0)</span></div>
+          <div class="console-box" id="console" style="min-height:180px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('1_5', '1.5 do - while Döngüsü');
+
+    function updateCompare() {
+      const start = parseInt(document.getElementById('dw-start').value, 10) || 0;
+      const limit = parseInt(document.getElementById('dw-limit').value, 10) || 0;
+      let step = parseInt(document.getElementById('dw-step').value, 10) || 1;
+      if (step < 1) step = 1;
+
+      const whileCode = `int x = ${start};
+while (x < ${limit}) {
+    System.out.println("while x = " + x);
+    x += ${step};
+}
+System.out.println("Son x = " + x);`;
+
+      const doCode = `int x = ${start};
+do {
+    System.out.println("do-while x = " + x);
+    x += ${step};
+} while (x < ${limit});
+System.out.println("Son x = " + x);`;
+
+      JavaApp.setCode('code-while', whileCode);
+      JavaApp.setCode('code-do', doCode);
+
+      // Simulate while
+      JavaApp.consoleClear('console-while');
+      let xw = start, cw = 0;
+      while (xw < limit && cw < 50) {
+        JavaApp.consoleLog('console-while', `while x = ${xw}`, 'out');
+        xw += step;
+        cw++;
+      }
+      if (cw === 0) {
+        JavaApp.consoleLog('console-while', '(Koşul başta false → gövde HİÇ çalışmadı!)', 'warn');
+      }
+      JavaApp.consoleLog('console-while', `Son x = ${xw}`, 'info');
+      document.getElementById('while-count').textContent = `${cw} kez çalıştı`;
+
+      // Simulate do-while
+      JavaApp.consoleClear('console-do');
+      let xd = start, cd = 0;
+      do {
+        JavaApp.consoleLog('console-do', `do-while x = ${xd}`, 'out');
+        xd += step;
+        cd++;
+      } while (xd < limit && cd < 50);
+      if (start >= limit) {
+        JavaApp.consoleLog('console-do', '⚡ Koşul başta false olsa da 1 kez çalıştı!', 'warn');
+      }
+      JavaApp.consoleLog('console-do', `Son x = ${xd}`, 'info');
+      document.getElementById('do-count').textContent = `${cd} kez çalıştı`;
+    }
+
+    // Menu simulator
+    let bakiye = 500;
+    let menuClosed = false;
+
+    const MENU_CODE = `int secim;
+int bakiye = 500;
+do {
+    System.out.println("1-Bakiye  2-Yatır  3-Çek  0-Çıkış");
+    secim = scanner.nextInt();
+    if (secim == 1) System.out.println("Bakiye: " + bakiye + " TL");
+    else if (secim == 2) bakiye += 100;
+    else if (secim == 3) bakiye -= 50;
+} while (secim != 0);
+System.out.println("Güle güle!");`;
+
+    JavaApp.setCode('java-code', MENU_CODE);
+
+    function menuReset() {
+      bakiye = 500;
+      menuClosed = false;
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', '--- MENÜ: 1-Bakiye | 2-Yatır | 3-Çek | 0-Çıkış ---', 'info');
+      document.getElementById('menu-status').textContent = 'Döngü Açık (secim != 0)';
+    }
+
+    function menuPick(secim) {
+      if (menuClosed) {
+        JavaApp.consoleLog('console', '(Döngü sonlandı. Tekrar denemek için "Menüyü Yeniden Başlat"a basın.)', 'warn');
+        return;
+      }
+      JavaApp.consoleLog('console', `> Seçim: ${secim}`, 'info');
+      if (secim === 1) {
+        JavaApp.consoleLog('console', `Bakiye: ${bakiye} TL`, 'out');
+      } else if (secim === 2) {
+        bakiye += 100;
+        JavaApp.consoleLog('console', `+100 TL yatırıldı. Yeni bakiye: ${bakiye} TL`, 'out');
+      } else if (secim === 3) {
+        bakiye -= 50;
+        JavaApp.consoleLog('console', `-50 TL çekildi. Yeni bakiye: ${bakiye} TL`, 'out');
+      } else if (secim === 0) {
+        JavaApp.consoleLog('console', 'while (0 != 0) -> false! Döngü bitti. Güle güle!', 'warn');
+        menuClosed = true;
+        document.getElementById('menu-status').textContent = 'Döngü Sonlandı (secim == 0)';
+        return;
+      }
+      JavaApp.consoleLog('console', `while (${secim} != 0) -> true, menü tekrar gösteriliyor...`, 'info');
+    }
+
+    ['dw-start', 'dw-limit', 'dw-step'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateCompare);
+    });
+    document.getElementById('run-btn').addEventListener('click', updateCompare);
+
+    document.getElementById('btn-false-start').addEventListener('click', () => {
+      document.getElementById('dw-start').value = 10;
+      document.getElementById('dw-limit').value = 5;
+      document.getElementById('dw-step').value = 1;
+      updateCompare();
+    });
+
+    document.getElementById('btn-true-start').addEventListener('click', () => {
+      document.getElementById('dw-start').value = 1;
+      document.getElementById('dw-limit').value = 5;
+      document.getElementById('dw-step').value = 1;
+      updateCompare();
+    });
+
+    updateCompare();
+    menuReset();
+
+    JavaApp.initQuiz('quiz-root', '1_5', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki do-while döngüsünün ekrana yazdırdığı değer nedir?',
+        code: 'int x = 20;\ndo {\n    System.out.println(x);\n    x++;\n} while (x < 10);',
+        answer: ['20'],
+        placeholder: 'Sayı yazın...',
+        explanation: 'do-while önce gövdeyi çalıştırır (20 yazdırılır, x 21 olur), sonra 21 < 10 koşulunun false olduğunu görüp durur.'
+      },
+      {
+        type: 'mcq',
+        question: 'while ve do-while döngüleri arasındaki temel fark nedir?',
+        options: [
+          'do-while daha hızlı çalışır',
+          'do-while koşul baştan false olsa bile gövdeyi en az 1 kez çalıştırır',
+          'while sadece tam sayılarla çalışır',
+          'do-while içinde break kullanılamaz'
+        ],
+        answer: 1,
+        explanation: 'while koşulu girişte kontrol eder (0 kez çalışabilir), do-while ise çıkışta kontrol eder (en az 1 kez çalışır).'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki do-while yazımlarından hangisi sözdizimi (syntax) açısından doğrudur?',
+        options: [
+          'do { x++; } while (x < 5)',
+          'do { x++; } while (x < 5);',
+          'do (x < 5) { x++; }',
+          'while (x < 5) do { x++; };'
+        ],
+        answer: 1,
+        explanation: 'do-while döngüsünde while (koşul) parantezinden sonra mutlaka noktalı virgül (;) konmalıdır.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kod çalıştığında konsola kaç satır yazdırılır?',
+        code: 'int i = 1;\ndo {\n    System.out.println(i);\n    i++;\n} while (i <= 3);',
+        answer: ['3'],
+        placeholder: 'Sayı yazın...',
+        explanation: 'i = 1, 2, 3 için toplam 3 satır yazdırılır; i = 4 olduğunda 4 <= 3 false olur ve döngü biter.'
+      }
+    ]);
+  </script>
+</body>
+</html>

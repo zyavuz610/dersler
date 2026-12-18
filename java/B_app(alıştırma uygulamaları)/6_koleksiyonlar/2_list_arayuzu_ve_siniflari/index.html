@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.2 List (ArrayList &amp; LinkedList)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .cap-bar-wrap {
+      margin-top: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+    }
+    .cap-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+    .cap-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-family: monospace;
+    }
+    .linked-nodes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .ll-node {
+      display: inline-flex;
+      align-items: center;
+      border: 2px solid #7c3aed;
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+      font-family: monospace;
+      font-size: 0.88rem;
+    }
+    .ll-node .ptr {
+      background: #ede9fe;
+      color: #5b21b6;
+      padding: 6px 6px;
+      font-size: 0.72rem;
+    }
+    .ll-node .val {
+      padding: 6px 10px;
+      font-weight: 700;
+    }
+    .ll-arrow { color: #7c3aed; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📋 Konu Özeti: List Arayüzü (ArrayList ve LinkedList)</h2>
+      <ul class="summary-list">
+        <li><strong>List Özellikleri:</strong> Elemanları eklenme sırasına göre tutar, <code>0</code>'dan başlayan indeksle erişim sağlar ve tekrarlı (duplicate) elemanlara izin verir.</li>
+        <li><strong>ArrayList:</strong> Arka planda dinamik bir dizi kullanır. İndeksle okuma (<code>get(i)</code>) <code>O(1)</code> hızındadır. Kapasite dolduğunda yeni kapasite yaklaşık <strong>1.5 katına</strong> (<code>eski + (eski &gt;&gt; 1)</code>) çıkarılır.</li>
+        <li><strong>LinkedList:</strong> Çift yönlü bağlı liste (doubly linked list) yapısındadır. Başa/sona ekleme ve silme <code>O(1)</code>, indeksle rastgele erişim ise <code>O(n)</code> maliyetlidir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: ArrayList &amp; LinkedList Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="listType">Liste Türü:</label>
+              <select id="listType">
+                <option value="ArrayList">ArrayList&lt;String&gt; (Dinamik Dizi)</option>
+                <option value="LinkedList">LinkedList&lt;String&gt; (Bağlı Liste)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="opSelect">İşlem:</label>
+              <select id="opSelect">
+                <option value="add">add(deger) — Sona Ekle</option>
+                <option value="addIdx">add(idx, deger) — Araya Ekle</option>
+                <option value="set">set(idx, deger) — Güncelle</option>
+                <option value="get">get(idx) — Oku</option>
+                <option value="remove">remove(idx) — İndeks Sil</option>
+                <option value="contains">contains(deger) — Ara</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="valInput">Değer:</label>
+              <input type="text" id="valInput" value="Elma">
+            </div>
+            <div class="control-group">
+              <label for="idxInput">İndeks (idx):</label>
+              <input type="number" id="idxInput" value="1" min="0" max="20">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ İşlemi Çalıştır</button>
+            <button class="btn btn-warn" id="fillBtn">⚡ +3 Eleman Ekle (Kapasite Testi)</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="visualTitle">ArrayList Bellek Görünümü</div>
+            <div id="listVisual"></div>
+            <div id="capBox"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>ListLab.java</span>
+            <span>java.util.List</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge" id="sizeBadge">size: 3</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('6_2', '6.2 List (ArrayList & LinkedList)');
+
+    const listTypeEl = document.getElementById('listType');
+    const opSelectEl = document.getElementById('opSelect');
+    const valInputEl = document.getElementById('valInput');
+    const idxInputEl = document.getElementById('idxInput');
+    const listVisualEl = document.getElementById('listVisual');
+    const capBoxEl = document.getElementById('capBox');
+    const visualTitleEl = document.getElementById('visualTitle');
+    const sizeBadgeEl = document.getElementById('sizeBadge');
+
+    let items = ['Ali', 'Veli', 'Ayşe'];
+    let capacity = 4; // Simülasyonda büyümeyi hızlı görmek için başlangıç kapasitesi 4
+    let historyOps = [
+      'liste.add("Ali");',
+      'liste.add("Veli");',
+      'liste.add("Ayşe");'
+    ];
+    let highlightIdx = -1;
+
+    function growCapacityIfNeeded() {
+      let grew = false;
+      const oldCap = capacity;
+      while (items.length > capacity) {
+        capacity = capacity + Math.floor(capacity / 2);
+        if (capacity <= oldCap) capacity = oldCap + 2;
+        grew = true;
+      }
+      return grew ? { oldCap, newCap: capacity } : null;
+    }
+
+    function buildCode(previewOp) {
+      const cls = listTypeEl.value;
+      const val = valInputEl.value.trim() || 'Yeni';
+      const idx = parseInt(idxInputEl.value, 10) || 0;
+      const op = opSelectEl.value;
+
+      let nextLine = '';
+      if (op === 'add') nextLine = `liste.add("${val}");`;
+      else if (op === 'addIdx') nextLine = `liste.add(${idx}, "${val}");`;
+      else if (op === 'set') nextLine = `liste.set(${idx}, "${val}");`;
+      else if (op === 'get') nextLine = `System.out.println("get(${idx}) = " + liste.get(${idx}));`;
+      else if (op === 'remove') nextLine = `liste.remove(${idx});`;
+      else if (op === 'contains') nextLine = `System.out.println("contains(\\"${val}\\") = " + liste.contains("${val}"));`;
+
+      let code = `import java.util.*;\n\n`;
+      code += `public class ListLab {\n`;
+      code += `    public static void main(String[] args) {\n`;
+      code += `        List<String> liste = new ${cls}<>(${cls === 'ArrayList' ? '4' : ''});\n`;
+      historyOps.slice(-6).forEach(line => {
+        code += `        ${line}\n`;
+      });
+      if (previewOp) {
+        code += `        // Sıradaki işlem:\n`;
+        code += `        ${nextLine}\n`;
+      }
+      code += `        System.out.println("Liste: " + liste + " | size=" + liste.size());\n`;
+      code += `    }\n}`;
+      return code;
+    }
+
+    function renderVisual() {
+      const cls = listTypeEl.value;
+      sizeBadgeEl.textContent = `size: ${items.length}`;
+
+      if (cls === 'ArrayList') {
+        visualTitleEl.textContent = 'ArrayList Bellek Hücreleri (Bitişik Dizi + 1.5x Kapasite)';
+        let html = '<div class="array-cells">';
+        for (let i = 0; i < capacity; i++) {
+          const filled = i < items.length;
+          const hl = i === highlightIdx ? 'active' : '';
+          html += `
+            <div class="array-cell ${hl}" style="${filled ? '' : 'border-style:dashed;border-color:#cbd5e1;opacity:0.65;'}">
+              <div class="cell-idx" style="${filled ? '' : 'background:#94a3b8;'}">[${i}]</div>
+              <div class="cell-val">${filled ? JavaApp.escapeHtml(items[i]) : 'null'}</div>
+            </div>
+          `;
+        }
+        html += '</div>';
+        listVisualEl.innerHTML = html;
+
+        const pct = Math.min(100, Math.round((items.length / capacity) * 100));
+        capBoxEl.innerHTML = `
+          <div class="cap-bar-wrap"><div class="cap-bar-fill" style="width:${pct}%"></div></div>
+          <div class="cap-meta">
+            <span>size() = ${items.length}</span>
+            <span>kapasite = ${capacity} (dolunca 1.5x büyür)</span>
+          </div>
+        `;
+      } else {
+        visualTitleEl.textContent = 'LinkedList Düğümleri (Çift Yönlü Bağlı Liste)';
+        if (items.length === 0) {
+          listVisualEl.innerHTML = '<div style="color:var(--muted);font-family:monospace;">head → null (Liste boş)</div>';
+        } else {
+          let html = '<div class="linked-nodes">';
+          items.forEach((v, i) => {
+            html += `
+              <div class="ll-node" style="${i === highlightIdx ? 'border-color:var(--success);background:var(--success-soft);' : ''}">
+                <span class="ptr">prev</span>
+                <span class="val">[${i}] ${JavaApp.escapeHtml(v)}</span>
+                <span class="ptr">next</span>
+              </div>
+            `;
+            if (i < items.length - 1) html += '<span class="ll-arrow">⇄</span>';
+          });
+          html += '</div>';
+          listVisualEl.innerHTML = html;
+        }
+        capBoxEl.innerHTML = `<div class="cap-meta"><span>size() = ${items.length}</span><span>LinkedList sabit kapasite dizisi tutmaz; her eleman ayrı Node nesnesidir.</span></div>`;
+      }
+    }
+
+    function executeOp() {
+      const op = opSelectEl.value;
+      const val = valInputEl.value.trim() || 'Yeni';
+      const idx = parseInt(idxInputEl.value, 10);
+      highlightIdx = -1;
+
+      JavaApp.consoleClear('console');
+
+      if (op === 'add') {
+        items.push(val);
+        highlightIdx = items.length - 1;
+        historyOps.push(`liste.add("${val}");`);
+        const g = growCapacityIfNeeded();
+        JavaApp.consoleLog('console', `add("${val}") -> eklendi (indeks ${highlightIdx})`, 'out');
+        if (g && listTypeEl.value === 'ArrayList') {
+          JavaApp.consoleLog('console', `⚡ Kapasite doldu! Yeni dizi oluşturuldu: ${g.oldCap} -> ${g.newCap} (1.5x)`, 'warn');
+        }
+      } else if (op === 'addIdx') {
+        if (Number.isNaN(idx) || idx < 0 || idx > items.length) {
+          JavaApp.consoleLog('console', `IndexOutOfBoundsException: Index ${idx} out of bounds for length ${items.length}`, 'err');
+        } else {
+          items.splice(idx, 0, val);
+          highlightIdx = idx;
+          historyOps.push(`liste.add(${idx}, "${val}");`);
+          const g = growCapacityIfNeeded();
+          JavaApp.consoleLog('console', `add(${idx}, "${val}") -> araya eklendi (sağdakiler kaydırıldı)`, 'out');
+          if (g && listTypeEl.value === 'ArrayList') {
+            JavaApp.consoleLog('console', `⚡ Kapasite büyütüldü: ${g.oldCap} -> ${g.newCap} (1.5x)`, 'warn');
+          }
+        }
+      } else if (op === 'set') {
+        if (Number.isNaN(idx) || idx < 0 || idx >= items.length) {
+          JavaApp.consoleLog('console', `IndexOutOfBoundsException: Index ${idx} out of bounds for length ${items.length}`, 'err');
+        } else {
+          const old = items[idx];
+          items[idx] = val;
+          highlightIdx = idx;
+          historyOps.push(`liste.set(${idx}, "${val}");`);
+          JavaApp.consoleLog('console', `set(${idx}, "${val}") -> eski değer "${old}" güncellendi`, 'out');
+        }
+      } else if (op === 'get') {
+        if (Number.isNaN(idx) || idx < 0 || idx >= items.length) {
+          JavaApp.consoleLog('console', `IndexOutOfBoundsException: Index ${idx} out of bounds for length ${items.length}`, 'err');
+        } else {
+          highlightIdx = idx;
+          JavaApp.consoleLog('console', `get(${idx}) = "${items[idx]}" (${listTypeEl.value === 'ArrayList' ? 'O(1) doğrudan erişim' : 'O(n) düğüm gezerek erişim'})`, 'info');
+        }
+      } else if (op === 'remove') {
+        if (Number.isNaN(idx) || idx < 0 || idx >= items.length) {
+          JavaApp.consoleLog('console', `IndexOutOfBoundsException: Index ${idx} out of bounds for length ${items.length}`, 'err');
+        } else {
+          const removed = items.splice(idx, 1)[0];
+          historyOps.push(`liste.remove(${idx});`);
+          JavaApp.consoleLog('console', `remove(${idx}) -> "${removed}" silindi`, 'warn');
+        }
+      } else if (op === 'contains') {
+        const foundIdx = items.indexOf(val);
+        highlightIdx = foundIdx;
+        JavaApp.consoleLog('console', `contains("${val}") = ${foundIdx !== -1}${foundIdx !== -1 ? ` (indeks ${foundIdx})` : ''}`, 'info');
+      }
+
+      JavaApp.consoleLog('console', `Liste: [${items.join(', ')}] | size=${items.length}`, 'out');
+      JavaApp.setCode('java-code', buildCode(false));
+      renderVisual();
+    }
+
+    function refreshCodeOnly() {
+      JavaApp.setCode('java-code', buildCode(true));
+      renderVisual();
+    }
+
+    listTypeEl.addEventListener('change', refreshCodeOnly);
+    opSelectEl.addEventListener('change', refreshCodeOnly);
+    valInputEl.addEventListener('input', refreshCodeOnly);
+    idxInputEl.addEventListener('input', refreshCodeOnly);
+
+    document.getElementById('runBtn').addEventListener('click', executeOp);
+    document.getElementById('fillBtn').addEventListener('click', () => {
+      const sample = ['Deniz', 'Can', 'Ece'];
+      JavaApp.consoleClear('console');
+      sample.forEach(s => {
+        items.push(s);
+        historyOps.push(`liste.add("${s}");`);
+        const g = growCapacityIfNeeded();
+        JavaApp.consoleLog('console', `add("${s}") eklendi`, 'out');
+        if (g && listTypeEl.value === 'ArrayList') {
+          JavaApp.consoleLog('console', `⚡ Kapasite büyütüldü: ${g.oldCap} -> ${g.newCap} (1.5x)`, 'warn');
+        }
+      });
+      highlightIdx = items.length - 1;
+      JavaApp.consoleLog('console', `Liste: [${items.join(', ')}] | size=${items.length}`, 'info');
+      JavaApp.setCode('java-code', buildCode(false));
+      renderVisual();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      items = ['Ali', 'Veli', 'Ayşe'];
+      capacity = 4;
+      highlightIdx = -1;
+      historyOps = ['liste.add("Ali");', 'liste.add("Veli");', 'liste.add("Ayşe");'];
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', `Liste: [${items.join(', ')}] | size=${items.length}`, 'out');
+      JavaApp.setCode('java-code', buildCode(true));
+      renderVisual();
+    });
+
+    // İlk açılış
+    JavaApp.setCode('java-code', buildCode(true));
+    JavaApp.consoleLog('console', `Liste: [${items.join(', ')}] | size=${items.length}`, 'out');
+    renderVisual();
+
+    JavaApp.initQuiz('quiz-root', '6_2', [
+      {
+        type: 'mcq',
+        question: 'Sık sık indeksle rastgele okuma (get(i)) yapılan bir senaryoda hangi List sınıfı daha performanslıdır?',
+        options: [
+          'ArrayList (O(1) erişim)',
+          'LinkedList (O(1) erişim)',
+          'İkisi de aynı hızdadır',
+          'LinkedList çünkü kapasite büyütmez'
+        ],
+        answer: 0,
+        explanation: 'ArrayList arka planda dizi kullandığı için indeksle erişim O(1) sabit zamanlıdır; LinkedList\'te ise düğümler gezilir O(n).'
+      },
+      {
+        type: 'mcq',
+        question: 'ArrayList\'in varsayılan iç dizisi dolduğunda kapasite yaklaşık hangi oranda büyütülür?',
+        options: [
+          'Her seferinde +1 artar',
+          '1.5 katına çıkar (eski + eski/2)',
+          '10 katına çıkar',
+          'Büyümez, hata fırlatır'
+        ],
+        answer: 1,
+        explanation: 'Java ArrayList, kapasite dolduğunda yeni kapasiteyi oldCapacity + (oldCapacity >> 1), yani ~1.5x olarak hesaplar.'
+      },
+      {
+        type: 'text',
+        question: 'Bir List nesnesindeki mevcut eleman sayısını döndüren metodun adı nedir? (parantezli veya parantezsiz)',
+        placeholder: 'örn. size()',
+        answer: ['size', 'size()'],
+        explanation: 'Dizilerde .length özelliği kullanılırken, tüm Java koleksiyonlarında eleman sayısı .size() metodu ile alınır.'
+      },
+      {
+        type: 'mcq',
+        question: 'liste = ["A", "B", "C"] iken liste.set(1, "X") ve ardından liste.remove(0) çalışırsa liste ne olur?',
+        options: [
+          '["X", "C"]',
+          '["A", "X"]',
+          '["X", "B", "C"]',
+          '["B", "C"]'
+        ],
+        answer: 0,
+        explanation: 'set(1, "X") sonrası ["A", "X", "C"] olur. remove(0) ile "A" silinir ve geriye ["X", "C"] kalır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

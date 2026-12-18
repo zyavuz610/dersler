@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0.3 Değişkenler ve Veri Tipleri</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .type-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .meta-pill {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+    .meta-pill strong {
+      display: block;
+      color: #1e3a8a;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+    }
+    .overflow-box {
+      background: var(--warn-soft);
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📦 Java İlkel (Primitive) Veri Tipleri ve Tip Dönüşümü</h2>
+      <ul class="summary-list">
+        <li>Tam sayılar: <code>byte</code> (1 bayt, -128..127), <code>short</code> (2 bayt), <code>int</code> (4 bayt), <code>long</code> (8 bayt, sonuna <code>L</code> eklenir).</li>
+        <li>Ondalıklı sayılar: <code>float</code> (4 bayt, <code>f</code>) ve <code>double</code> (8 bayt, varsayılan).</li>
+        <li>Diğerleri: <code>char</code> (2 bayt, tek tırnak <code>'A'</code>, Unicode kodu) ve <code>boolean</code> (<code>true</code> / <code>false</code>).</li>
+        <li><strong>Widening (Genişletme):</strong> Küçük tipten büyüğe otomatik olur (<code>int → double</code>). <strong>Narrowing (Daraltma):</strong> Büyükten küçüğe açık cast gerekir (<code>(int) 9.8 → 9</code>, ondalık atılır!).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Veri Tipi, Casting ve Taşma (Overflow) Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="var-type">1. Veri Tipi Seçin</label>
+            <select id="var-type">
+              <option value="byte">byte (8-bit, -128 .. 127)</option>
+              <option value="short">short (16-bit, -32768 .. 32767)</option>
+              <option value="int" selected>int (32-bit tam sayı)</option>
+              <option value="long">long (64-bit tam sayı, L)</option>
+              <option value="double">double (64-bit ondalıklı)</option>
+              <option value="char">char (tek karakter, Unicode)</option>
+              <option value="boolean">boolean (true / false)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="var-val">2. Değişken Değeri</label>
+            <input type="text" id="var-val" value="42">
+          </div>
+
+          <div class="control-group">
+            <label for="cast-mode">3. Tip Dönüşümü / Taşma Deneyi</label>
+            <select id="cast-mode">
+              <option value="none">Dönüşüm yok (yalnızca değişkeni yazdır)</option>
+              <option value="widening">Widening: int → double (otomatik)</option>
+              <option value="narrowing" selected>Narrowing: double → (int) (ondalık kaybı!)</option>
+              <option value="overflow">byte Taşma (Overflow): (byte) 130 / 127 + 1</option>
+              <option value="char2int">char ↔ int (ASCII / Unicode değeri)</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="extra-val-group">
+            <label for="extra-val" id="extra-val-label">Deney Değeri (örn: 9.87 veya 130)</label>
+            <input type="number" id="extra-val" step="any" value="9.87">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-warn" id="btn-overflow-demo">💥 byte Taşma (127 + 1)</button>
+            <button class="btn btn-secondary" id="btn-narrow-demo">✂️ (int) 9.99 Deneyi</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">📏 Seçili Tipin Bellek Bilgisi</div>
+            <div class="type-meta" id="type-meta"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>DegiskenLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span>JVM Simülasyonu</span>
+          </div>
+          <div class="console-box" id="console"></div>
+          <div id="overflow-note"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('0_3', '0.3 Değişkenler ve Veri Tipleri');
+
+    const TYPE_INFO = {
+      byte:    { bits: '8 bit (1 bayt)',  range: '-128 ile 127',                     def: '0',     sample: '100' },
+      short:   { bits: '16 bit (2 bayt)', range: '-32,768 ile 32,767',               def: '0',     sample: '1250' },
+      int:     { bits: '32 bit (4 bayt)', range: '-2.14 milyar ile +2.14 milyar',    def: '0',     sample: '42' },
+      long:    { bits: '64 bit (8 bayt)', range: '-9.22×10¹⁸ ile +9.22×10¹⁸',       def: '0L',    sample: '9000000000' },
+      double:  { bits: '64 bit (8 bayt)', range: '±1.7×10³⁰⁸ (≈15 basamak)',         def: '0.0',   sample: '3.1415' },
+      char:    { bits: '16 bit (2 bayt)', range: '0 ile 65,535 (Unicode)',           def: "'\\u0000'", sample: 'A' },
+      boolean: { bits: '1 bit (mantıksal)', range: 'true veya false',                def: 'false', sample: 'true' }
+    };
+
+    function toJavaByte(n) {
+      let x = Math.trunc(n) & 0xFF;
+      return x >= 128 ? x - 256 : x;
+    }
+
+    function updateMeta(type) {
+      const info = TYPE_INFO[type];
+      document.getElementById('type-meta').innerHTML = `
+        <div class="meta-pill"><strong>Boyut</strong>${info.bits}</div>
+        <div class="meta-pill"><strong>Değer Aralığı</strong>${info.range}</div>
+        <div class="meta-pill"><strong>Varsayılan</strong><code>${info.def}</code></div>
+      `;
+    }
+
+    function updateAndRun() {
+      const type = document.getElementById('var-type').value;
+      const rawVal = document.getElementById('var-val').value.trim();
+      const mode = document.getElementById('cast-mode').value;
+      const extraNum = parseFloat(document.getElementById('extra-val').value);
+
+      updateMeta(type);
+
+      const extraGroup = document.getElementById('extra-val-group');
+      const extraLabel = document.getElementById('extra-val-label');
+      if (mode === 'none' || mode === 'char2int') {
+        extraGroup.style.display = 'none';
+      } else {
+        extraGroup.style.display = 'block';
+        if (mode === 'widening') extraLabel.textContent = 'int Değeri (double tipine genişletilecek)';
+        if (mode === 'narrowing') extraLabel.textContent = 'double Değeri ((int) ile daraltılacak)';
+        if (mode === 'overflow') extraLabel.textContent = 'int Değeri ((byte) cast ile taşma gözlemi, örn: 128, 130, 256)';
+      }
+
+      let declLine = '';
+      let printOut = '';
+      let compileErr = null;
+
+      if (type === 'boolean') {
+        if (rawVal !== 'true' && rawVal !== 'false') {
+          compileErr = `Derleme Hatası: boolean yalnızca true veya false olabilir (girilen: "${rawVal}").`;
+        }
+        declLine = `boolean deger = ${rawVal || 'false'};`;
+        printOut = rawVal;
+      } else if (type === 'char') {
+        const ch = rawVal.length > 0 ? rawVal[0] : 'A';
+        if (rawVal.length > 1) {
+          compileErr = `Derleme Hatası: char yalnızca tek bir karakter tutabilir ("${rawVal}" geçersiz).`;
+        }
+        declLine = `char deger = '${ch}';`;
+        printOut = ch;
+      } else if (type === 'double') {
+        const n = Number(rawVal);
+        if (rawVal === '' || Number.isNaN(n)) {
+          compileErr = `Derleme Hatası: double için geçerli bir sayı girin.`;
+        }
+        declLine = `double deger = ${rawVal || '0.0'};`;
+        printOut = Number.isInteger(n) ? n.toFixed(1) : String(n);
+      } else if (type === 'long') {
+        const n = Number(rawVal);
+        if (rawVal === '' || !Number.isInteger(n)) {
+          compileErr = `Derleme Hatası: long için tam sayı girin.`;
+        }
+        declLine = `long deger = ${rawVal || '0'}L;`;
+        printOut = String(Math.trunc(n));
+      } else {
+        const n = Number(rawVal);
+        if (rawVal === '' || !Number.isInteger(n)) {
+          compileErr = `Derleme Hatası: ${type} yalnızca tam sayı kabul eder.`;
+        } else if (type === 'byte' && (n < -128 || n > 127)) {
+          compileErr = `Derleme Hatası: incompatible types: possible lossy conversion from int to byte (${n}, -128..127 dışında!).`;
+        } else if (type === 'short' && (n < -32768 || n > 32767)) {
+          compileErr = `Derleme Hatası: ${n} değeri short aralığı (-32768..32767) dışında!`;
+        }
+        declLine = `${type} deger = ${rawVal || '0'};`;
+        printOut = String(Math.trunc(n));
+      }
+
+      let extraCode = '';
+      let extraLogs = [];
+      let overflowHtml = '';
+      const safeExtra = Number.isFinite(extraNum) ? extraNum : 0;
+
+      if (mode === 'widening') {
+        const iVal = Math.trunc(safeExtra);
+        extraCode = `
+        // Widening Casting (Otomatik - Veri kaybı yok)
+        int tam = ${iVal};
+        double ondalik = tam;
+        System.out.println("Widening (int -> double): " + ondalik);`;
+        extraLogs.push(`Widening (int -> double): ${iVal}.0`);
+      } else if (mode === 'narrowing') {
+        const truncated = Math.trunc(safeExtra);
+        extraCode = `
+        // Narrowing Casting (Manuel - Ondalık kısım atılır!)
+        double ondalik = ${safeExtra};
+        int tam = (int) ondalik;
+        System.out.println("Narrowing ((int) " + ondalik + "): " + tam);`;
+        extraLogs.push(`Narrowing ((int) ${safeExtra}): ${truncated}`);
+        if (safeExtra !== truncated) {
+          overflowHtml = `<div class="overflow-box">✂️ <strong>Dikkat:</strong> <code>(int) ${safeExtra}</code> yuvarlama yapmaz! Ondalık kısmı doğrudan kesip atar ve <strong>${truncated}</strong> üretir.</div>`;
+        }
+      } else if (mode === 'overflow') {
+        const iVal = Math.trunc(safeExtra);
+        const bVal = toJavaByte(iVal);
+        extraCode = `
+        // byte Taşma (Overflow) Simülasyonu (-128 .. 127)
+        int buyuk = ${iVal};
+        byte daraltilmis = (byte) buyuk;
+        System.out.println("(byte) " + buyuk + " = " + daraltilmis);`;
+        extraLogs.push(`(byte) ${iVal} = ${bVal}`);
+        if (iVal > 127 || iVal < -128) {
+          overflowHtml = `<div class="overflow-box">💥 <strong>Overflow (Taşma) Oluştu!</strong> <code>byte</code> aralığı -128..127'dir. <code>${iVal}</code> değeri 8-bit ikili (two's complement) sarma ile <strong>${bVal}</strong> değerine dönüştü!</div>`;
+        }
+      } else if (mode === 'char2int') {
+        const ch = (type === 'char' && rawVal.length === 1) ? rawVal : 'A';
+        const codePt = ch.charCodeAt(0);
+        extraCode = `
+        // char <-> int (Unicode / ASCII Kodu)
+        char harf = '${ch}';
+        int kod = harf;
+        char sonraki = (char) (kod + 1);
+        System.out.println("'" + harf + "' karakterinin kodu: " + kod);
+        System.out.println("Bir sonraki karakter: " + sonraki);`;
+        extraLogs.push(`'${ch}' karakterinin kodu: ${codePt}`);
+        extraLogs.push(`Bir sonraki karakter: ${String.fromCharCode(codePt + 1)}`);
+      }
+
+      const code = `public class DegiskenLab {
+    public static void main(String[] args) {
+        ${declLine}
+        System.out.println("deger = " + deger);${extraCode}
+    }
+}`;
+
+      JavaApp.setCode('java-code', code);
+      JavaApp.consoleClear('console');
+      document.getElementById('overflow-note').innerHTML = overflowHtml;
+
+      if (compileErr) {
+        JavaApp.consoleLog('console', '❌ ' + compileErr, 'err');
+      } else {
+        JavaApp.consoleLog('console', `deger = ${printOut}`, 'out');
+        extraLogs.forEach(l => JavaApp.consoleLog('console', l, 'out'));
+      }
+    }
+
+    document.getElementById('var-type').addEventListener('change', e => {
+      document.getElementById('var-val').value = TYPE_INFO[e.target.value].sample;
+      updateAndRun();
+    });
+
+    ['var-val', 'cast-mode', 'extra-val'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+      document.getElementById(id).addEventListener('change', updateAndRun);
+    });
+
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+
+    document.getElementById('btn-overflow-demo').addEventListener('click', () => {
+      document.getElementById('var-type').value = 'byte';
+      document.getElementById('var-val').value = '127';
+      document.getElementById('cast-mode').value = 'overflow';
+      document.getElementById('extra-val').value = '128';
+      updateAndRun();
+    });
+
+    document.getElementById('btn-narrow-demo').addEventListener('click', () => {
+      document.getElementById('var-type').value = 'double';
+      document.getElementById('var-val').value = '9.99';
+      document.getElementById('cast-mode').value = 'narrowing';
+      document.getElementById('extra-val').value = '9.99';
+      updateAndRun();
+    });
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '0_3', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki Java kodunun çıktısı nedir?',
+        code: 'double d = 7.99;\nint x = (int) d;\nSystem.out.println(x);',
+        answer: ['7'],
+        placeholder: 'Tam sayı yazın...',
+        explanation: 'Narrowing casting ((int) 7.99) yuvarlama yapmaz, ondalık kısmı doğrudan atar ve 7 üretir.'
+      },
+      {
+        type: 'mcq',
+        question: 'byte tipindeki bir değişkenin alabileceği en büyük pozitif değer kaçtır?',
+        options: ['128', '127', '255', '256'],
+        answer: 1,
+        explanation: '8-bit işaretli byte tipi -128 ile +127 arasında (toplam 256 değer) tutar.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki taşma (overflow) kodunun çıktısı nedir?',
+        code: 'byte b = (byte) 128;\nSystem.out.println(b);',
+        answer: ['-128'],
+        placeholder: 'Örn: -128',
+        explanation: 'byte üst sınırı 127 olduğu için 128 değeri sarma (overflow) yaparak -128 olur.'
+      },
+      {
+        type: 'mcq',
+        question: 'Hangi dönüşüm Java\'da açık (explicit) cast gerektirmez (otomatik widening)?',
+        options: ['double → int', 'int → byte', 'int → double', 'long → short'],
+        answer: 2,
+        explanation: 'int (32-bit) değerinden double (64-bit) tipine geçiş genişletmedir (widening) ve otomatik yapılır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

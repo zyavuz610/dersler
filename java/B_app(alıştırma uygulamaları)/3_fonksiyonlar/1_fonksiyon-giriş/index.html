@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3.1 - Metot Tanımı, Overloading & Pass-by-Value</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .frame-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 600px) { .frame-grid { grid-template-columns: 1fr; } }
+    .stack-frame {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      padding: 12px;
+    }
+    .stack-frame.main-frame { border-color: var(--primary); }
+    .stack-frame.method-frame { border-color: var(--warn); background: #fffbeb; }
+    .frame-title {
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      font-family: monospace;
+    }
+    .overload-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .overload-item {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-family: monospace;
+      font-size: 0.86rem;
+    }
+    .overload-item.selected {
+      border-color: var(--success);
+      background: var(--success-soft);
+      font-weight: 700;
+      color: #166534;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: Metotlar, Pass-by-Value ve Overloading</h2>
+      <ul class="summary-list">
+        <li>Java'da metotlar kodu modülerleştirir: <code>static donusTipi metotAdi(parametreler) { ... }</code></li>
+        <li><strong>Pass-by-Value (Değerle Aktarım):</strong> Java'da <code>int</code>, <code>double</code> gibi primitive değişkenler metoda gönderilirken <strong>kopyaları</strong> aktarılır. Metot içinde parametreyi değiştirmek <code>main</code>'deki orijinal değişkeni değiştirmez!</li>
+        <li><strong>Method Overloading (Aşırı Yükleme):</strong> Aynı ada sahip birden fazla metot, <strong>parametre sayısı</strong> veya <strong>parametre tipleri</strong> farklı olmak şartıyla tanımlanabilir.</li>
+        <li>Sadece dönüş tipini değiştirmek Overloading için <strong>yeterli değildir</strong> (derleme hatası verir).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Pass-by-Value & Overloading Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="lab-mode">Deney Modu</label>
+            <select id="lab-mode">
+              <option value="pbv">1. Pass-by-Value (Değer Kopyalama)</option>
+              <option value="overload">2. Method Overloading (Aşırı Yükleme)</option>
+            </select>
+          </div>
+
+          <div id="pbv-controls">
+            <div class="control-row">
+              <div class="control-group">
+                <label for="pbv-x"><code>main</code> içindeki <code>sayi</code></label>
+                <input type="number" id="pbv-x" value="10">
+              </div>
+              <div class="control-group">
+                <label for="pbv-add">Metot içinde eklenecek değer</label>
+                <input type="number" id="pbv-add" value="25">
+              </div>
+            </div>
+          </div>
+
+          <div id="overload-controls" style="display:none;">
+            <div class="control-group">
+              <label for="ov-call">Çağrılacak İfade Seçimi</label>
+              <select id="ov-call">
+                <option value="int2">topla(a, b) — 2 adet int</option>
+                <option value="int3">topla(a, b, c) — 3 adet int</option>
+                <option value="dbl2">topla(x, y) — 2 adet double</option>
+                <option value="str2">topla(s1, s2) — 2 adet String</option>
+              </select>
+            </div>
+            <div class="control-row">
+              <div class="control-group">
+                <label for="ov-p1">Parametre 1</label>
+                <input type="text" id="ov-p1" value="7">
+              </div>
+              <div class="control-group">
+                <label for="ov-p2">Parametre 2</label>
+                <input type="text" id="ov-p2" value="5">
+              </div>
+              <div class="control-group" id="ov-p3-wrap" style="display:none;">
+                <label for="ov-p3">Parametre 3</label>
+                <input type="text" id="ov-p3" value="12">
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="vis-title">Bellek (Stack) Görünümü</div>
+            <div id="visual-area"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span id="code-file">PassByValueLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('3_1', '3.1 - Metot Tanımı, Overloading & Pass-by-Value');
+
+    const labMode = document.getElementById('lab-mode');
+    const pbvControls = document.getElementById('pbv-controls');
+    const overloadControls = document.getElementById('overload-controls');
+    const pbvX = document.getElementById('pbv-x');
+    const pbvAdd = document.getElementById('pbv-add');
+    const ovCall = document.getElementById('ov-call');
+    const ovP1 = document.getElementById('ov-p1');
+    const ovP2 = document.getElementById('ov-p2');
+    const ovP3 = document.getElementById('ov-p3');
+    const ovP3Wrap = document.getElementById('ov-p3-wrap');
+    const visTitle = document.getElementById('vis-title');
+    const visualArea = document.getElementById('visual-area');
+    const codeFile = document.getElementById('code-file');
+
+    function setOverloadDefaults() {
+      const c = ovCall.value;
+      ovP3Wrap.style.display = c === 'int3' ? 'block' : 'none';
+      if (c === 'int2') { ovP1.value = '7'; ovP2.value = '5'; }
+      else if (c === 'int3') { ovP1.value = '7'; ovP2.value = '5'; ovP3.value = '12'; }
+      else if (c === 'dbl2') { ovP1.value = '3.5'; ovP2.value = '2.4'; }
+      else { ovP1.value = 'Java'; ovP2.value = '21'; }
+    }
+
+    function runSim() {
+      const mode = labMode.value;
+      pbvControls.style.display = mode === 'pbv' ? 'block' : 'none';
+      overloadControls.style.display = mode === 'overload' ? 'block' : 'none';
+      JavaApp.consoleClear('console');
+
+      if (mode === 'pbv') {
+        codeFile.textContent = 'PassByValueLab.java';
+        const x = parseInt(pbvX.value, 10) || 0;
+        const add = parseInt(pbvAdd.value, 10) || 0;
+        const insideVal = x + add;
+
+        const code = `public class PassByValueLab {
+    static void degistir(int kopya) {
+        kopya = kopya + ${add};
+        System.out.println("Metot ici kopya = " + kopya);
+    }
+
+    public static void main(String[] args) {
+        int sayi = ${x};
+        System.out.println("Cagri oncesi main sayi = " + sayi);
+        degistir(sayi);
+        System.out.println("Cagri sonrasi main sayi = " + sayi);
+    }
+}`;
+        JavaApp.setCode('java-code', code);
+
+        visTitle.textContent = 'Stack Bellek Çerçeveleri (Pass-by-Value)';
+        visualArea.innerHTML = `
+          <div class="frame-grid">
+            <div class="stack-frame main-frame">
+              <div class="frame-title">main() Çerçevesi</div>
+              <div><code>int sayi = <strong>${x}</strong></code></div>
+              <div style="font-size:0.82rem;color:var(--success);margin-top:6px;">✅ Çağrı sonrası hâlâ <strong>${x}</strong>!</div>
+            </div>
+            <div class="stack-frame method-frame">
+              <div class="frame-title">degistir() Çerçevesi</div>
+              <div><code>int kopya = ${x} → <strong>${insideVal}</strong></code></div>
+              <div style="font-size:0.82rem;color:var(--warn);margin-top:6px;">⚠️ Sadece yerel kopya değişti, metot bitince silindi.</div>
+            </div>
+          </div>
+        `;
+
+        JavaApp.consoleLog('console', `Cagri oncesi main sayi = ${x}`, 'out');
+        JavaApp.consoleLog('console', `Metot ici kopya = ${insideVal}`, 'warn');
+        JavaApp.consoleLog('console', `Cagri sonrasi main sayi = ${x}`, 'out');
+        JavaApp.consoleLog('console', `💡 Java her zaman Pass-by-Value çalışır: main'deki sayi değişmedi!`, 'info');
+      } else {
+        codeFile.textContent = 'OverloadingLab.java';
+        const c = ovCall.value;
+        ovP3Wrap.style.display = c === 'int3' ? 'block' : 'none';
+
+        let callExpr = '';
+        let result = '';
+        let chosenSig = '';
+
+        if (c === 'int2') {
+          const a = parseInt(ovP1.value, 10) || 0;
+          const b = parseInt(ovP2.value, 10) || 0;
+          callExpr = `topla(${a}, ${b})`;
+          result = String(a + b);
+          chosenSig = 'int topla(int a, int b)';
+        } else if (c === 'int3') {
+          const a = parseInt(ovP1.value, 10) || 0;
+          const b = parseInt(ovP2.value, 10) || 0;
+          const d = parseInt(ovP3.value, 10) || 0;
+          callExpr = `topla(${a}, ${b}, ${d})`;
+          result = String(a + b + d);
+          chosenSig = 'int topla(int a, int b, int c)';
+        } else if (c === 'dbl2') {
+          const a = parseFloat(ovP1.value) || 0;
+          const b = parseFloat(ovP2.value) || 0;
+          const aStr = Number.isInteger(a) ? a.toFixed(1) : String(a);
+          const bStr = Number.isInteger(b) ? b.toFixed(1) : String(b);
+          callExpr = `topla(${aStr}, ${bStr})`;
+          result = String(Number((a + b).toFixed(4)));
+          chosenSig = 'double topla(double a, double b)';
+        } else {
+          const s1 = ovP1.value.replace(/"/g, '\\"');
+          const s2 = ovP2.value.replace(/"/g, '\\"');
+          callExpr = `topla("${s1}", "${s2}")`;
+          result = ovP1.value + ovP2.value;
+          chosenSig = 'String topla(String a, String b)';
+        }
+
+        const code = `public class OverloadingLab {
+    static int topla(int a, int b) {
+        System.out.println("[Secilen] topla(int, int)");
+        return a + b;
+    }
+    static int topla(int a, int b, int c) {
+        System.out.println("[Secilen] topla(int, int, int)");
+        return a + b + c;
+    }
+    static double topla(double a, double b) {
+        System.out.println("[Secilen] topla(double, double)");
+        return a + b;
+    }
+    static String topla(String a, String b) {
+        System.out.println("[Secilen] topla(String, String)");
+        return a + b;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("Sonuc: " + ${callExpr});
+    }
+}`;
+        JavaApp.setCode('java-code', code);
+
+        const sigs = [
+          { key: 'int2', sig: 'int topla(int a, int b)' },
+          { key: 'int3', sig: 'int topla(int a, int b, int c)' },
+          { key: 'dbl2', sig: 'double topla(double a, double b)' },
+          { key: 'str2', sig: 'String topla(String a, String b)' }
+        ];
+        visTitle.textContent = 'Derleyicinin Metot İmza Eşleştirmesi';
+        visualArea.innerHTML = `<div class="overload-list">${sigs.map(item =>
+          `<div class="overload-item ${item.key === c ? 'selected' : ''}">${item.key === c ? '✅ SEÇİLDİ → ' : '○ '}${item.sig}</div>`
+        ).join('')}</div>`;
+
+        JavaApp.consoleLog('console', `[Secilen] ${chosenSig.replace(/^[a-zA-Z]+\s+/, '')}`, 'info');
+        JavaApp.consoleLog('console', `Sonuc: ${result}`, 'out');
+      }
+    }
+
+    labMode.addEventListener('change', runSim);
+    pbvX.addEventListener('input', runSim);
+    pbvAdd.addEventListener('input', runSim);
+    ovCall.addEventListener('change', () => { setOverloadDefaults(); runSim(); });
+    ovP1.addEventListener('input', runSim);
+    ovP2.addEventListener('input', runSim);
+    ovP3.addEventListener('input', runSim);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '3_1', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki kod çalıştırıldığında ekrana hangi sayı yazdırılır?',
+        code: 'static void artir(int x) { x += 10; }\npublic static void main(String[] args) {\n    int a = 5;\n    artir(a);\n    System.out.println(a);\n}',
+        answer: ['5'],
+        placeholder: 'Sayısal çıktı...',
+        explanation: 'Java\'da primitive tipler Pass-by-Value (kopyalanarak) aktarılır. artir() içindeki x değişir ama main\'deki a 5 olarak kalır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdakilerden hangisi geçerli bir Method Overloading (Aşırı Yükleme) örneği DEĞİLDİR?',
+        options: [
+          'int f(int a) ve int f(int a, int b)',
+          'int f(int a) ve double f(double a)',
+          'int f(int a) ve double f(int a)',
+          'void f(int a, String b) ve void f(String b, int a)'
+        ],
+        answer: 2,
+        explanation: 'Sadece dönüş tipini (int -> double) değiştirmek metot imzasını değiştirmez; derleme hatası verir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir metodun imzası (method signature) Java\'da hangi iki bileşenden oluşur?',
+        options: [
+          'Dönüş tipi ve metot adı',
+          'Metot adı ve parametre listesi (tipleri/sırası/sayısı)',
+          'Erişim belirleyici ve dönüş tipi',
+          'Metot adı ve gövdesi'
+        ],
+        answer: 1,
+        explanation: 'Java\'da metot imzası yalnızca metot adı ve parametre listesinin tiplerinden/sayısından oluşur.'
+      },
+      {
+        type: 'text',
+        question: 'topla(int, int) ve topla(double, double) metotları varken topla(2.5, 3.5) çağrısı yapılırsa hangi metot seçilir? (Örn: double)',
+        answer: ['double', 'topla(double, double)'],
+        placeholder: 'Örn: double',
+        explanation: 'Argümanlar ondalıklı (double) olduğu için derleyici topla(double, double) aşırı yüklemesini seçer.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.4 Kapsülleme (Encapsulation)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .vault-card {
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .vault-card.blocked {
+      border-color: var(--danger);
+      background: #fef2f2;
+    }
+    .vault-balance {
+      font-size: 1.6rem;
+      font-weight: 800;
+      font-family: Consolas, monospace;
+      color: var(--success);
+    }
+    .vault-card.blocked .vault-balance {
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Kapsülleme (Encapsulation)</h2>
+      <ul class="summary-list">
+        <li><strong>Kapsülleme</strong>, sınıfın hassas verilerini <code>private</code> yaparak dışarıdan kontrolsüz erişime kapatma ve kontrollü erişimi <code>public</code> <strong>getter / setter</strong> metotlarıyla sağlama prensibidir.</li>
+        <li>Doğrudan <code>hesap.bakiye = -500;</code> gibi geçersiz atamalar <code>private</code> sayesinde derleme aşamasında engellenir.</li>
+        <li><code>paraYatir()</code>, <code>paraCek()</code> veya <code>setBakiye()</code> içinde doğrulama (<em>validation</em>) kuralları yazılarak nesnenin her zaman tutarlı durumda kalması garanti edilir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 BankaHesabi Kapsülleme &amp; Doğrulama Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="op-select">Yapılacak İşlem</label>
+            <select id="op-select">
+              <option value="yatir">hesap.paraYatir(tutar) — Güvenli Setter</option>
+              <option value="cek">hesap.paraCek(tutar) — Bakiye Kontrollü</option>
+              <option value="set">hesap.setBakiye(tutar) — Doğrulamalı Setter</option>
+              <option value="direct">hesap.bakiye = tutar — ❌ Doğrudan Erişim Deneyi</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="inp-tutar">Tutar (TL) — Negatif değer de deneyebilirsiniz</label>
+            <input type="number" id="inp-tutar" value="250" step="50">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ İşlemi Çalıştır</button>
+            <button class="btn btn-warn" id="btn-neg">⚠️ -500 TL Dene</button>
+            <button class="btn btn-danger" id="btn-over">🚫 5000 TL Çekmeyi Dene</button>
+            <button class="btn btn-secondary" id="btn-reset">🔄 Bakiyeyi Sıfırla (1000 TL)</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Kapsüllenmiş Nesne Durumu (BankaHesabi)</div>
+            <div class="vault-card" id="vault-card">
+              <div>
+                <div style="font-size:0.8rem;color:var(--muted);">🔒 private double bakiye</div>
+                <div style="font-weight:700;" id="vault-msg">Koruma Aktif — Tutarlı Durum</div>
+              </div>
+              <div class="vault-balance" id="vault-balance">1000.0 TL</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>BankaHesabi.java &amp; Main.java</span>
+            <span class="badge" id="code-badge">Encapsulation</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success" id="status-badge">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_4', '5.4 Kapsülleme (Encapsulation)');
+
+    let bakiye = 1000.0;
+    const elOp = document.getElementById('op-select');
+    const elTutar = document.getElementById('inp-tutar');
+
+    function buildCode() {
+      const op = elOp.value;
+      const tutar = Number(elTutar.value) || 0;
+      let actionLine = `hesap.paraYatir(${tutar});`;
+      if (op === 'cek') actionLine = `hesap.paraCek(${tutar});`;
+      if (op === 'set') actionLine = `hesap.setBakiye(${tutar});`;
+      if (op === 'direct') actionLine = `hesap.bakiye = ${tutar}; // ❌ DERLEME HATASI (private!)`;
+
+      return [
+        'class BankaHesabi {',
+        '    private double bakiye;',
+        '',
+        '    public BankaHesabi(double baslangic) {',
+        '        this.bakiye = baslangic >= 0 ? baslangic : 0;',
+        '    }',
+        '',
+        '    public double getBakiye() { return bakiye; }',
+        '',
+        '    public void setBakiye(double yeniBakiye) {',
+        '        if (yeniBakiye < 0) {',
+        '            System.out.println("Hata: Bakiye negatif olamaz!");',
+        '            return;',
+        '        }',
+        '        this.bakiye = yeniBakiye;',
+        '    }',
+        '',
+        '    public void paraYatir(double tutar) {',
+        '        if (tutar <= 0) {',
+        '            System.out.println("Hata: Yatırılacak tutar pozitif olmalıdır!");',
+        '            return;',
+        '        }',
+        '        bakiye += tutar;',
+        '    }',
+        '',
+        '    public void paraCek(double tutar) {',
+        '        if (tutar <= 0 || tutar > bakiye) {',
+        '            System.out.println("Hata: Geçersiz tutar veya yetersiz bakiye!");',
+        '            return;',
+        '        }',
+        '        bakiye -= tutar;',
+        '    }',
+        '}',
+        '',
+        'public class Main {',
+        '    public static void main(String[] args) {',
+        `        BankaHesabi hesap = new BankaHesabi(${bakiye.toFixed(1)});`,
+        `        ${actionLine}`,
+        '        System.out.println("Güncel Bakiye: " + hesap.getBakiye() + " TL");',
+        '    }',
+        '}'
+      ].join('\n');
+    }
+
+    function updateVault(blocked, msg) {
+      const card = document.getElementById('vault-card');
+      card.classList.toggle('blocked', blocked);
+      document.getElementById('vault-msg').textContent = msg;
+      document.getElementById('vault-balance').textContent = `${bakiye.toFixed(1)} TL`;
+    }
+
+    function runSim() {
+      const op = elOp.value;
+      const tutar = Number(elTutar.value);
+      const statusBadge = document.getElementById('status-badge');
+      JavaApp.consoleClear('console');
+
+      if (op === 'direct') {
+        statusBadge.textContent = 'Derleme Hatası';
+        statusBadge.className = 'badge badge-danger';
+        JavaApp.consoleLog('console', 'Main.java:37: error: bakiye has private access in BankaHesabi', 'err');
+        JavaApp.consoleLog('console', `        hesap.bakiye = ${tutar};`, 'err');
+        JavaApp.consoleLog('console', '// private alanlara sınıf dışından doğrudan erişilemez!', 'warn');
+        updateVault(true, 'Doğrudan erişim derleyici tarafından engellendi!');
+        JavaApp.setCode('java-code', buildCode());
+        return;
+      }
+
+      statusBadge.textContent = 'Çalıştırıldı';
+      statusBadge.className = 'badge badge-success';
+
+      if (op === 'yatir') {
+        if (tutar <= 0) {
+          JavaApp.consoleLog('console', 'Hata: Yatırılacak tutar pozitif olmalıdır!', 'warn');
+          updateVault(true, 'Geçersiz yatırma tutarı reddedildi.');
+        } else {
+          bakiye += tutar;
+          JavaApp.consoleLog('console', `✅ ${tutar.toFixed(1)} TL yatırıldı.`, 'info');
+          updateVault(false, 'Para yatırma işlemi onaylandı.');
+        }
+      } else if (op === 'cek') {
+        if (tutar <= 0 || tutar > bakiye) {
+          JavaApp.consoleLog('console', 'Hata: Geçersiz tutar veya yetersiz bakiye!', 'warn');
+          updateVault(true, 'Yetersiz bakiye / geçersiz tutar engellendi.');
+        } else {
+          bakiye -= tutar;
+          JavaApp.consoleLog('console', `✅ ${tutar.toFixed(1)} TL çekildi.`, 'info');
+          updateVault(false, 'Para çekme işlemi onaylandı.');
+        }
+      } else if (op === 'set') {
+        if (tutar < 0) {
+          JavaApp.consoleLog('console', 'Hata: Bakiye negatif olamaz!', 'warn');
+          updateVault(true, 'Negatif bakiye ataması setter tarafından reddedildi.');
+        } else {
+          bakiye = tutar;
+          JavaApp.consoleLog('console', `✅ Bakiye ${tutar.toFixed(1)} TL olarak güncellendi.`, 'info');
+          updateVault(false, 'Bakiye doğrulamadan geçti.');
+        }
+      }
+
+      JavaApp.consoleLog('console', `Güncel Bakiye: ${bakiye.toFixed(1)} TL`, 'out');
+      JavaApp.setCode('java-code', buildCode());
+    }
+
+    elOp.addEventListener('change', () => JavaApp.setCode('java-code', buildCode()));
+    elTutar.addEventListener('input', () => JavaApp.setCode('java-code', buildCode()));
+
+    document.getElementById('run-btn').addEventListener('click', runSim);
+    document.getElementById('btn-neg').addEventListener('click', () => {
+      elOp.value = 'set';
+      elTutar.value = -500;
+      runSim();
+    });
+    document.getElementById('btn-over').addEventListener('click', () => {
+      elOp.value = 'cek';
+      elTutar.value = 5000;
+      runSim();
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      bakiye = 1000.0;
+      elOp.value = 'yatir';
+      elTutar.value = 250;
+      updateVault(false, 'Koruma Aktif — Tutarlı Durum');
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', 'Hesap bakiyesi 1000.0 TL olarak sıfırlandı.', 'info');
+    });
+
+    JavaApp.setCode('java-code', buildCode());
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '5_4', [
+      {
+        type: 'mcq',
+        question: 'Kapsülleme (Encapsulation) uygulanırken sınıfın veri alanları genellikle hangi erişim belirleyici ile tanımlanır?',
+        options: ['public', 'private', 'static', 'void'],
+        answer: 1,
+        explanation: 'Veri gizleme (data hiding) için alanlar private yapılır; kontrollü erişim public getter/setter metotlarıyla sağlanır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Sınıf dışından private bir alana (hesap.bakiye = 500;) doğrudan değer atanmaya çalışılırsa ne olur?',
+        options: [
+          'Değer 0 olarak atanır',
+          'Derleme hatası (compile-time error) alınır',
+          'Çalışma zamanında sessizce yoksayılır',
+          'Otomatik olarak setter çağrılır'
+        ],
+        answer: 1,
+        explanation: 'Java derleyicisi private üyelere sınıf dışından doğrudan erişimi derleme zamanında reddeder.'
+      },
+      {
+        type: 'text',
+        question: 'private int yas; alanının değerini dışarıdan okumak için standart Java isimlendirmesiyle yazılan getter metodunun adı nedir?',
+        answer: ['getYas', 'getYas()'],
+        placeholder: 'Örn: getAd',
+        explanation: 'JavaBeans standardına göre getter metotları "get" ön eki ve büyük harfle başlayan alan adıyla (getYas) isimlendirilir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Sadece okunabilir (read-only) bir alan tasarlamak için ne yapılmalıdır?',
+        options: [
+          'Alanı public yapıp setter eklemek',
+          'Alanı private yapıp yalnızca getter metodu sağlamak (setter yazmamak)',
+          'Alanı private yapıp yalnızca setter metodu sağlamak',
+          'Alanı static yapmak'
+        ],
+        answer: 1,
+        explanation: 'private alan + sadece getter metodu kombinasyonu dışarıdan okuma izni verirken değiştirilmesini engeller.'
+      }
+    ]);
+  </script>
+</body>
+</html>

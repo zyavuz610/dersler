@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.6 Nesne Dizileri</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .obj-array {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .slot-card {
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      background: #fff;
+      overflow: hidden;
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+    }
+    .slot-card.is-null {
+      border-style: dashed;
+      border-color: var(--danger);
+      background: #fef2f2;
+    }
+    .slot-card.best {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+    .slot-head {
+      background: var(--primary);
+      color: #fff;
+      padding: 3px 8px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+    .slot-card.is-null .slot-head { background: var(--danger); }
+    .slot-card.best .slot-head { background: var(--success); }
+    .slot-body {
+      padding: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Nesne Dizileri (<code>Ogrenci[]</code>)</h2>
+      <ul class="summary-list">
+        <li><code>Ogrenci[] sinif = new Ogrenci[4];</code> satırı 4 adet <code>Ogrenci</code> nesnesi oluşturmaz; yalnızca 4 adet <strong>referans yuvası</strong> ayırır ve her biri başlangıçta <code>null</code> değerindedir.</li>
+        <li>Her elemanı kullanmadan önce <code>sinif[i] = new Ogrenci(...);</code> ile nesne atanmalıdır.</li>
+        <li><code>null</code> olan bir indekste alan veya metot çağrısı yapılırsa çalışma zamanında <strong><code>NullPointerException</code></strong> hatası fırlatılır; bu yüzden döngülerde <code>if (o != null)</code> kontrolü hayat kurtarır.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 <code>Ogrenci[]</code> Sınıf Notları &amp; <code>null</code> Güvenliği Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="inp-idx">Hedef İndeks (0 - 4)</label>
+              <select id="inp-idx">
+                <option value="0">sinif[0]</option>
+                <option value="1">sinif[1]</option>
+                <option value="2">sinif[2]</option>
+                <option value="3" selected>sinif[3]</option>
+                <option value="4">sinif[4]</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="inp-ad">Öğrenci Adı</label>
+              <input type="text" id="inp-ad" value="Mert">
+            </div>
+            <div class="control-group">
+              <label for="inp-not">Not (0-100)</label>
+              <input type="number" id="inp-not" min="0" max="100" value="92">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-success" id="btn-set">➕ İndekse Öğrenci Ata</button>
+            <button class="btn btn-danger" id="btn-null">🗑️ İndeksi null Yap</button>
+            <button class="btn btn-primary" id="run-btn">▶ Analiz Et &amp; Çalıştır</button>
+            <button class="btn btn-secondary" id="btn-reset">🔄 Sıfırla</button>
+          </div>
+
+          <label class="checkbox-row" style="margin-top:12px;">
+            <input type="checkbox" id="chk-nullcheck" checked>
+            <span>Döngüde <code>if (o != null)</code> güvenlik kontrolü kullan (kapatırsan <code>null</code> indekste hata alırsın!)</span>
+          </label>
+
+          <div class="visual-box">
+            <div class="visual-title">Ogrenci[] sinif = new Ogrenci[5] Bellek Haritası</div>
+            <div class="obj-array" id="array-grid"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Main.java</span>
+            <span class="badge">Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success" id="status-badge">Başarılı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_6', '5.6 Nesne Dizileri');
+
+    const defaultSlots = () => [
+      { ad: 'Ali', not: 78 },
+      { ad: 'Zeynep', not: 95 },
+      { ad: 'Can', not: 84 },
+      null,
+      { ad: 'Ece', not: 88 }
+    ];
+
+    let slots = defaultSlots();
+    const elIdx = document.getElementById('inp-idx');
+    const elAd = document.getElementById('inp-ad');
+    const elNot = document.getElementById('inp-not');
+    const elNullCheck = document.getElementById('chk-nullcheck');
+
+    function buildCode() {
+      const safe = elNullCheck.checked;
+      const lines = [
+        'class Ogrenci {',
+        '    String ad;',
+        '    int not;',
+        '    Ogrenci(String ad, int not) { this.ad = ad; this.not = not; }',
+        '}',
+        '',
+        'public class Main {',
+        '    public static void main(String[] args) {',
+        '        Ogrenci[] sinif = new Ogrenci[5];'
+      ];
+
+      slots.forEach((s, i) => {
+        if (s) {
+          lines.push(`        sinif[${i}] = new Ogrenci("${s.ad}", ${s.not});`);
+        } else {
+          lines.push(`        // sinif[${i}] = null (henüz nesne atanmadı)`);
+        }
+      });
+
+      lines.push(
+        '',
+        '        int toplam = 0, doluSayisi = 0;',
+        '        Ogrenci enBasarili = null;',
+        '        for (Ogrenci o : sinif) {'
+      );
+      if (safe) {
+        lines.push('            if (o == null) continue; // NullPointerException koruması');
+      }
+      lines.push(
+        '            toplam += o.not;',
+        '            doluSayisi++;',
+        '            if (enBasarili == null || o.not > enBasarili.not) {',
+        '                enBasarili = o;',
+        '            }',
+        '        }',
+        '        System.out.println("Ortalama: " + (doluSayisi > 0 ? (double) toplam / doluSayisi : 0));',
+        '        if (enBasarili != null)',
+        '            System.out.println("En Başarılı: " + enBasarili.ad + " (" + enBasarili.not + ")");',
+        '    }',
+        '}'
+      );
+      return lines.join('\n');
+    }
+
+    function runSim() {
+      const safe = elNullCheck.checked;
+      const badge = document.getElementById('status-badge');
+      JavaApp.consoleClear('console');
+
+      let bestIdx = -1;
+      let maxNot = -1;
+      slots.forEach((s, i) => {
+        if (s && s.not > maxNot) {
+          maxNot = s.not;
+          bestIdx = i;
+        }
+      });
+
+      // Render array visual
+      const grid = document.getElementById('array-grid');
+      grid.innerHTML = slots.map((s, i) => {
+        if (!s) {
+          return `
+            <div class="slot-card is-null">
+              <div class="slot-head"><span>[${i}]</span><span>null</span></div>
+              <div class="slot-body" style="color:var(--danger);font-weight:700;">⚠️ Boş Referans</div>
+            </div>
+          `;
+        }
+        const isBest = i === bestIdx;
+        return `
+          <div class="slot-card ${isBest ? 'best' : ''}">
+            <div class="slot-head"><span>[${i}]</span><span>${isBest ? '🏆' : 'OK'}</span></div>
+            <div class="slot-body">
+              <div><strong>${JavaApp.escapeHtml(s.ad)}</strong></div>
+              <div>not: ${s.not}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Simulate execution
+      let toplam = 0;
+      let count = 0;
+      let best = null;
+      let nullCount = 0;
+
+      for (let i = 0; i < slots.length; i++) {
+        const o = slots[i];
+        if (!o) {
+          nullCount++;
+          if (!safe) {
+            badge.textContent = 'NullPointerException';
+            badge.className = 'badge badge-danger';
+            JavaApp.consoleLog('console', `Exception in thread "main" java.lang.NullPointerException: Cannot read field "not" because "o" is null`, 'err');
+            JavaApp.consoleLog('console', `    at Main.main(Main.java) // sinif[${i}] == null iken o.not okunmaya çalışıldı!`, 'err');
+            JavaApp.consoleLog('console', '// Çözüm: Yukarıdaki "if (o != null)" kutucuğunu işaretleyin veya boş indekse nesne atayın.', 'warn');
+            return;
+          } else {
+            JavaApp.consoleLog('console', `Uyarı: sinif[${i}] null olduğu için atlandı.`, 'warn');
+            continue;
+          }
+        }
+        toplam += o.not;
+        count++;
+        if (!best || o.not > best.not) best = o;
+      }
+
+      badge.textContent = 'Başarılı';
+      badge.className = 'badge badge-success';
+      const avg = count > 0 ? (toplam / count).toFixed(2) : '0.00';
+      JavaApp.consoleLog('console', `Dolu Öğrenci Sayısı: ${count} / ${slots.length} (Boş: ${nullCount})`, 'info');
+      JavaApp.consoleLog('console', `Ortalama: ${avg}`, 'out');
+      if (best) {
+        JavaApp.consoleLog('console', `En Başarılı: ${best.ad} (${best.not})`, 'out');
+      } else {
+        JavaApp.consoleLog('console', 'Sınıfta hiç öğrenci yok!', 'warn');
+      }
+    }
+
+    function updateAll() {
+      JavaApp.setCode('java-code', buildCode());
+      runSim();
+    }
+
+    document.getElementById('btn-set').addEventListener('click', () => {
+      const i = Number(elIdx.value);
+      const ad = elAd.value.trim() || 'Öğrenci';
+      const not = Math.max(0, Math.min(100, parseInt(elNot.value, 10) || 0));
+      slots[i] = { ad, not };
+      updateAll();
+    });
+
+    document.getElementById('btn-null').addEventListener('click', () => {
+      const i = Number(elIdx.value);
+      slots[i] = null;
+      updateAll();
+    });
+
+    document.getElementById('run-btn').addEventListener('click', updateAll);
+    elNullCheck.addEventListener('change', updateAll);
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      slots = defaultSlots();
+      elNullCheck.checked = true;
+      updateAll();
+    });
+
+    updateAll();
+
+    JavaApp.initQuiz('quiz-root', '5_6', [
+      {
+        type: 'mcq',
+        question: 'Ogrenci[] liste = new Ogrenci[3]; satırı çalıştığında liste[0] elemanının değeri nedir?',
+        options: ['Yeni bir Ogrenci nesnesi', '0', 'null', 'Boş String ("")'],
+        answer: 2,
+        explanation: 'Nesne dizisi oluşturulduğunda yalnızca referans dizisi ayrılır ve her referans varsayılan olarak null değerini alır.'
+      },
+      {
+        type: 'mcq',
+        question: 'liste[1] değeri null iken System.out.println(liste[1].ad); çalıştırılırsa hangi hata oluşur?',
+        options: [
+          'ArrayIndexOutOfBoundsException',
+          'NullPointerException',
+          'ArithmeticException',
+          'Derleme hatası'
+        ],
+        answer: 1,
+        explanation: 'null bir referans üzerinden alan veya metot erişimi yapıldığında çalışma zamanında NullPointerException fırlatılır.'
+      },
+      {
+        type: 'text',
+        question: 'Bir Ogrenci[] dizisinin eleman sayısını (kapasitesini) öğrenmek için hangi özellik kullanılır?',
+        answer: ['length', '.length'],
+        placeholder: 'Örn: size()',
+        explanation: 'Java dizilerinde kapasite diziAdi.length özelliği ile öğrenilir (parantezsiz).'
+      },
+      {
+        type: 'mcq',
+        question: 'Nesne dizisinde bazı elemanlar boş (null) olabiliyorsa döngü içinde en güvenli yaklaşım hangisidir?',
+        options: [
+          'Döngüden önce length değerini 1 azaltmak',
+          'Her elemanda if (o != null) kontrolü yapmak',
+          'Diziyi int[] olarak tanımlamak',
+          'for-each döngüsü yerine while(true) kullanmak'
+        ],
+        answer: 1,
+        explanation: 'if (o != null) kontrolü boş referansları güvenle atlayarak NullPointerException oluşmasını engeller.'
+      }
+    ]);
+  </script>
+</body>
+</html>

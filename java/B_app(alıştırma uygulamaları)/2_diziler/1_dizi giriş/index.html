@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2.1 - 1D Dizilere Giriş ve İstatistik</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: Tek Boyutlu (1D) Diziler</h2>
+      <ul class="summary-list">
+        <li>Java'da diziler <strong>aynı veri tipinden</strong> sabit sayıda elemanı bellekte ardışık olarak tutar (örn. <code>int[] sayilar = {15, 42, 8};</code>).</li>
+        <li>İndeksler her zaman <strong>0'dan başlar</strong> ve <code>dizi.length - 1</code> değerine kadar gider.</li>
+        <li>Negatif bir indeks veya <code>dizi.length</code> ve üzeri bir indekse erişmeye çalışmak çalışma zamanında <code>ArrayIndexOutOfBoundsException</code> hatası fırlatır.</li>
+        <li><code>dizi.length</code> bir metot değil, dizinin eleman sayısını veren bir <strong>özelliktir (field)</strong> — parantez <code>()</code> kullanılmaz.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Dizi Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="arr-input">Dizi Elemanları (virgülle ayrılmış tam sayılar)</label>
+            <input type="text" id="arr-input" value="15, 42, 8, 27, 63, 19" placeholder="Örn: 10, 20, 30, 40">
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="idx-input">İndeks Erişim Testi (<code>dizi[idx]</code>)</label>
+              <input type="number" id="idx-input" value="2">
+            </div>
+            <div class="control-group">
+              <label for="op-select">İstatistik / İşlem Seçimi</label>
+              <select id="op-select">
+                <option value="all">Tüm İstatistikler (Toplam, Ort, Min, Max)</option>
+                <option value="sum">Toplam ve Ortalama</option>
+                <option value="minmax">En Küçük (Min) ve En Büyük (Max)</option>
+                <option value="reverse">Diziyi Ters Çevir</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-warn" id="oob-btn">💥 Sınır Aşımı Dene</button>
+            <button class="btn btn-secondary" id="rand-btn">🎲 Rastgele Dizi</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="vis-title">Bellek Görünümü (dizi.length = 6)</div>
+            <div class="array-cells" id="array-visual"></div>
+            <div id="extra-visual" style="margin-top:12px;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>DiziGiris.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="status-badge" class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('2_1', '2.1 - 1D Dizilere Giriş ve İstatistik');
+
+    const arrInput = document.getElementById('arr-input');
+    const idxInput = document.getElementById('idx-input');
+    const opSelect = document.getElementById('op-select');
+    const arrayVisual = document.getElementById('array-visual');
+    const extraVisual = document.getElementById('extra-visual');
+    const visTitle = document.getElementById('vis-title');
+    const statusBadge = document.getElementById('status-badge');
+
+    function parseArray() {
+      const parts = arrInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
+      const nums = parts.map(s => parseInt(s, 10)).filter(n => !isNaN(n));
+      return nums.length > 0 ? nums : [10, 20, 30];
+    }
+
+    function buildJavaCode(nums, idx, op) {
+      const arrLit = nums.join(', ');
+      let opCode = '';
+
+      if (op === 'all' || op === 'sum') {
+        opCode += `\n        int toplam = 0;\n        for (int s : dizi) {\n            toplam += s;\n        }\n        double ortalama = (double) toplam / dizi.length;\n        System.out.println("Toplam: " + toplam);\n        System.out.printf("Ortalama: %.2f%n", ortalama);`;
+      }
+      if (op === 'all' || op === 'minmax') {
+        opCode += `\n        int min = dizi[0], max = dizi[0];\n        for (int i = 1; i < dizi.length; i++) {\n            if (dizi[i] < min) min = dizi[i];\n            if (dizi[i] > max) max = dizi[i];\n        }\n        System.out.println("En Kucuk (Min): " + min);\n        System.out.println("En Buyuk (Max): " + max);`;
+      }
+      if (op === 'reverse') {
+        opCode += `\n        int[] ters = new int[dizi.length];\n        for (int i = 0; i < dizi.length; i++) {\n            ters[i] = dizi[dizi.length - 1 - i];\n        }\n        System.out.println("Ters Dizi: " + Arrays.toString(ters));`;
+      }
+
+      return `import java.util.Arrays;
+
+public class DiziGiris {
+    public static void main(String[] args) {
+        int[] dizi = { ${arrLit} };
+        System.out.println("Uzunluk (dizi.length): " + dizi.length);
+
+        // Indeks erisim testi
+        int idx = ${idx};
+        System.out.println("dizi[" + idx + "] = " + dizi[idx]);
+${opCode}
+    }
+}`;
+    }
+
+    function updateCodeOnly() {
+      const nums = parseArray();
+      const idx = parseInt(idxInput.value, 10);
+      const safeIdx = isNaN(idx) ? 0 : idx;
+      JavaApp.setCode('java-code', buildJavaCode(nums, safeIdx, opSelect.value));
+    }
+
+    function renderVisual(nums, idx, op) {
+      visTitle.textContent = `Bellek Görünümü (dizi.length = ${nums.length}, geçerli indeksler: 0..${nums.length - 1})`;
+      arrayVisual.innerHTML = '';
+      nums.forEach((val, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'array-cell' + (i === idx ? ' active' : '');
+        cell.innerHTML = `<div class="cell-idx">[${i}]</div><div class="cell-val">${val}</div>`;
+        cell.style.cursor = 'pointer';
+        cell.title = `dizi[${i}] elemanını seç`;
+        cell.addEventListener('click', () => {
+          idxInput.value = i;
+          runSim();
+        });
+        arrayVisual.appendChild(cell);
+      });
+
+      extraVisual.innerHTML = '';
+      if (idx < 0 || idx >= nums.length) {
+        extraVisual.innerHTML = `<span class="badge badge-danger">⚠️ İndeks ${idx} sınır dışı! Geçerli aralık: 0 ile ${nums.length - 1} arası.</span>`;
+      } else if (op === 'reverse') {
+        const rev = [...nums].reverse();
+        extraVisual.innerHTML = `<div class="visual-title" style="margin-top:8px;">Ters Çevrilmiş Dizi</div>
+          <div class="array-cells">${rev.map((v, i) => `<div class="array-cell highlight"><div class="cell-idx">[${i}]</div><div class="cell-val">${v}</div></div>`).join('')}</div>`;
+      }
+    }
+
+    function runSim() {
+      const nums = parseArray();
+      const idx = parseInt(idxInput.value, 10);
+      const safeIdx = isNaN(idx) ? 0 : idx;
+      const op = opSelect.value;
+
+      JavaApp.setCode('java-code', buildJavaCode(nums, safeIdx, op));
+      renderVisual(nums, safeIdx, op);
+      JavaApp.consoleClear('console');
+
+      JavaApp.consoleLog('console', `Uzunluk (dizi.length): ${nums.length}`, 'out');
+
+      if (safeIdx < 0 || safeIdx >= nums.length) {
+        statusBadge.className = 'badge badge-danger';
+        statusBadge.textContent = 'Exception!';
+        JavaApp.consoleLog('console', `Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index ${safeIdx} out of bounds for length ${nums.length}`, 'err');
+        JavaApp.consoleLog('console', `    at DiziGiris.main(DiziGiris.java:10)`, 'err');
+        JavaApp.consoleLog('console', `💡 İpucu: Dizi ${nums.length} elemanlı olduğu için geçerli indeksler 0..${nums.length - 1} aralığındadır.`, 'warn');
+        return;
+      }
+
+      statusBadge.className = 'badge badge-success';
+      statusBadge.textContent = 'Başarılı';
+      JavaApp.consoleLog('console', `dizi[${safeIdx}] = ${nums[safeIdx]}`, 'out');
+
+      if (op === 'all' || op === 'sum') {
+        const sum = nums.reduce((a, b) => a + b, 0);
+        const avg = sum / nums.length;
+        JavaApp.consoleLog('console', `Toplam: ${sum}`, 'out');
+        JavaApp.consoleLog('console', `Ortalama: ${avg.toFixed(2)}`, 'out');
+      }
+      if (op === 'all' || op === 'minmax') {
+        const min = Math.min(...nums);
+        const max = Math.max(...nums);
+        JavaApp.consoleLog('console', `En Kucuk (Min): ${min}`, 'out');
+        JavaApp.consoleLog('console', `En Buyuk (Max): ${max}`, 'out');
+      }
+      if (op === 'reverse') {
+        const rev = [...nums].reverse();
+        JavaApp.consoleLog('console', `Ters Dizi: [${rev.join(', ')}]`, 'out');
+      }
+    }
+
+    arrInput.addEventListener('input', updateCodeOnly);
+    idxInput.addEventListener('input', updateCodeOnly);
+    opSelect.addEventListener('change', runSim);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+    document.getElementById('oob-btn').addEventListener('click', () => {
+      const nums = parseArray();
+      idxInput.value = nums.length;
+      runSim();
+    });
+    document.getElementById('rand-btn').addEventListener('click', () => {
+      const len = 5 + Math.floor(Math.random() * 4);
+      const arr = Array.from({ length: len }, () => Math.floor(Math.random() * 90) + 5);
+      arrInput.value = arr.join(', ');
+      idxInput.value = 0;
+      runSim();
+    });
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '2_1', [
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kod çalıştırıldığında konsolda ne olur?',
+        code: 'int[] notlar = {70, 85, 90, 60};\nSystem.out.println(notlar[4]);',
+        options: [
+          '60 yazdırır',
+          '0 yazdırır',
+          'ArrayIndexOutOfBoundsException hatası fırlatır',
+          'Derleme hatası verir'
+        ],
+        answer: 2,
+        explanation: '4 elemanlı bir dizinin geçerli indeksleri 0, 1, 2 ve 3\'tür. 4. indekse erişim ArrayIndexOutOfBoundsException üretir.'
+      },
+      {
+        type: 'text',
+        question: 'new int[5] ile oluşturulan bir tamsayı dizisinin elemanlarına henüz değer atanmadığında her bir elemanın varsayılan (default) değeri nedir?',
+        answer: ['0', 'sıfır'],
+        placeholder: 'Örn: 0',
+        explanation: 'Java\'da sayısal primitive diziler (int, long, short, byte) varsayılan olarak 0 ile başlatılır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir dizinin son elemanına her zaman güvenli şekilde nasıl erişilir (boş olmayan bir dizi için)?',
+        options: [
+          'dizi[dizi.length]',
+          'dizi[dizi.length - 1]',
+          'dizi[dizi.length()]',
+          'dizi[-1]'
+        ],
+        answer: 1,
+        explanation: 'İndeksler 0\'dan başladığı için son eleman her zaman dizi.length - 1 indeksindedir ve length bir özellik olduğundan parantezsiz yazılır.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodun konsol çıktısı nedir?',
+        code: 'int[] a = {4, 8, 12};\nint toplam = 0;\nfor (int x : a) toplam += x;\nSystem.out.println(toplam / a.length);',
+        answer: ['8'],
+        placeholder: 'Sayısal çıktı...',
+        explanation: 'Toplam 4 + 8 + 12 = 24 olur. 24 / 3 = 8 çıktısını verir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2.3 - İki Boyutlu (2D) Diziler ve Matrisler</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .matrix-grid {
+      display: inline-grid;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .matrix-cell {
+      width: 58px;
+      height: 52px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      transition: all 0.15s;
+    }
+    .matrix-cell .m-idx {
+      font-size: 0.66rem;
+      color: var(--muted);
+    }
+    .matrix-cell .m-val {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+    .matrix-cell.diag-main {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+    .matrix-cell.diag-anti {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+      color: #92400e;
+    }
+    .matrix-cell.diag-both {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: #166534;
+    }
+    .matrix-cell.sum-cell {
+      border-style: dashed;
+      border-color: #94a3b8;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .matrix-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: flex-start;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: İki Boyutlu (2D) Diziler ve Matrisler</h2>
+      <ul class="summary-list">
+        <li>Java'da 2D dizi aslında <strong>"dizilerin dizisi"</strong>dir: <code>int[][] matris = new int[satir][sutun];</code></li>
+        <li>Satır sayısı <code>matris.length</code>, <code>i</code>. satırın sütun sayısı ise <code>matris[i].length</code> ile bulunur.</li>
+        <li>Kare matrislerde (<code>satir == sutun</code>): <strong>Ana köşegen</strong> <code>i == j</code> koşulunu, <strong>Yan köşegen</strong> <code>i + j == n - 1</code> koşulunu sağlar.</li>
+        <li><strong>Transpoz (Devrik Matris):</strong> Satır ve sütunların yer değiştirmesidir: <code>T[j][i] = M[i][j]</code>.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif 2D Matris Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="rows-input">Satır Sayısı (<code>matris.length</code>)</label>
+              <select id="rows-input">
+                <option value="2">2 Satır</option>
+                <option value="3" selected>3 Satır</option>
+                <option value="4">4 Satır</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="cols-input">Sütun Sayısı (<code>matris[0].length</code>)</label>
+              <select id="cols-input">
+                <option value="2">2 Sütun</option>
+                <option value="3" selected>3 Sütun</option>
+                <option value="4">4 Sütun</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="mode-select">Görselleştirme ve İşlem Modu</label>
+            <select id="mode-select">
+              <option value="sums">Satır ve Sütun Toplamları</option>
+              <option value="main_diag">Ana Köşegen (i == j)</option>
+              <option value="anti_diag">Yan Köşegen (i + j == n - 1)</option>
+              <option value="transpose">Transpoz (Devrik Matris)</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-secondary" id="rand-btn">🎲 Rastgele Değerler</button>
+            <button class="btn btn-secondary" id="seq-btn">🔢 1..N Sıralı Doldur</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Matris Görselleştirmesi (Değeri artırmak için hücreye tıklayın)</div>
+            <div class="matrix-wrap" id="matrix-visual"></div>
+            <div id="matrix-note" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>MatrisLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('2_3', '2.3 - İki Boyutlu (2D) Diziler ve Matrisler');
+
+    const rowsInput = document.getElementById('rows-input');
+    const colsInput = document.getElementById('cols-input');
+    const modeSelect = document.getElementById('mode-select');
+    const matrixVisual = document.getElementById('matrix-visual');
+    const matrixNote = document.getElementById('matrix-note');
+
+    let matrix = [];
+
+    function initMatrix(r, c, random = false) {
+      matrix = [];
+      let counter = 1;
+      for (let i = 0; i < r; i++) {
+        const row = [];
+        for (let j = 0; j < c; j++) {
+          row.push(random ? Math.floor(Math.random() * 19) + 1 : counter++);
+        }
+        matrix.push(row);
+      }
+    }
+
+    function buildJavaCode(mode) {
+      const r = matrix.length;
+      const c = matrix[0].length;
+      const rowsStr = matrix.map(row => `            { ${row.join(', ')} }`).join(',\n');
+
+      let body = '';
+      if (mode === 'sums') {
+        body = `        // Satir toplamlari
+        for (int i = 0; i < m.length; i++) {
+            int satirTop = 0;
+            for (int j = 0; j < m[i].length; j++) satirTop += m[i][j];
+            System.out.println("Satir " + i + " toplami: " + satirTop);
+        }
+        // Sutun toplamlari
+        for (int j = 0; j < m[0].length; j++) {
+            int sutunTop = 0;
+            for (int i = 0; i < m.length; i++) sutunTop += m[i][j];
+            System.out.println("Sutun " + j + " toplami: " + sutunTop);
+        }`;
+      } else if (mode === 'main_diag') {
+        body = `        // Ana kosegen (i == j)
+        int n = Math.min(m.length, m[0].length);
+        int top = 0;
+        for (int i = 0; i < n; i++) {
+            System.out.println("m[" + i + "][" + i + "] = " + m[i][i]);
+            top += m[i][i];
+        }
+        System.out.println("Ana kosegen toplami: " + top);`;
+      } else if (mode === 'anti_diag') {
+        body = `        // Yan kosegen (i + j == n - 1)
+        int n = Math.min(m.length, m[0].length);
+        int top = 0;
+        for (int i = 0; i < n; i++) {
+            int j = n - 1 - i;
+            System.out.println("m[" + i + "][" + j + "] = " + m[i][j]);
+            top += m[i][j];
+        }
+        System.out.println("Yan kosegen toplami: " + top);`;
+      } else {
+        body = `        // Transpoz (Devrik Matris): T[j][i] = m[i][j]
+        int[][] t = new int[m[0].length][m.length];
+        for (int i = 0; i < m.length; i++) {
+            for (int j = 0; j < m[i].length; j++) {
+                t[j][i] = m[i][j];
+            }
+        }
+        System.out.println("Transpoz (" + t.length + "x" + t[0].length + "):");
+        for (int[] row : t) {
+            System.out.println(Arrays.toString(row));
+        }`;
+      }
+
+      return `import java.util.Arrays;
+
+public class MatrisLab {
+    public static void main(String[] args) {
+        int[][] m = {
+${rowsStr}
+        };
+        System.out.println("Boyut: " + m.length + "x" + m[0].length);
+
+${body}
+    }
+}`;
+    }
+
+    function renderVisual(mode) {
+      const r = matrix.length;
+      const c = matrix[0].length;
+      const n = Math.min(r, c);
+      matrixVisual.innerHTML = '';
+      matrixNote.innerHTML = '';
+
+      // Ana matris kutusu
+      const leftBox = document.createElement('div');
+      leftBox.innerHTML = `<div style="font-size:0.8rem;font-weight:700;color:var(--muted);margin-bottom:4px;">Orijinal Matris (${r}x${c})</div>`;
+
+      const showSums = mode === 'sums';
+      const grid = document.createElement('div');
+      grid.className = 'matrix-grid';
+      grid.style.gridTemplateColumns = `repeat(${showSums ? c + 1 : c}, 58px)`;
+
+      const colSums = Array(c).fill(0);
+      for (let i = 0; i < r; i++) {
+        let rowSum = 0;
+        for (let j = 0; j < c; j++) {
+          const val = matrix[i][j];
+          rowSum += val;
+          colSums[j] += val;
+
+          const cell = document.createElement('div');
+          let cls = 'matrix-cell';
+          if (mode === 'main_diag' && i === j) cls += ' diag-main';
+          if (mode === 'anti_diag' && i < n && j === n - 1 - i) cls += ' diag-anti';
+          cell.className = cls;
+          cell.style.cursor = 'pointer';
+          cell.innerHTML = `<span class="m-idx">[${i}][${j}]</span><span class="m-val">${val}</span>`;
+          cell.title = 'Değeri +1 artırmak için tıklayın';
+          cell.addEventListener('click', () => {
+            matrix[i][j] = (matrix[i][j] % 25) + 1;
+            runSim();
+          });
+          grid.appendChild(cell);
+        }
+        if (showSums) {
+          const sCell = document.createElement('div');
+          sCell.className = 'matrix-cell sum-cell';
+          sCell.innerHTML = `<span class="m-idx">Σ S${i}</span><span class="m-val">${rowSum}</span>`;
+          grid.appendChild(sCell);
+        }
+      }
+
+      if (showSums) {
+        let grandTotal = 0;
+        for (let j = 0; j < c; j++) {
+          grandTotal += colSums[j];
+          const sCell = document.createElement('div');
+          sCell.className = 'matrix-cell sum-cell';
+          sCell.innerHTML = `<span class="m-idx">Σ C${j}</span><span class="m-val">${colSums[j]}</span>`;
+          grid.appendChild(sCell);
+        }
+        const gCell = document.createElement('div');
+        gCell.className = 'matrix-cell diag-both';
+        gCell.innerHTML = `<span class="m-idx">TOPLAM</span><span class="m-val">${grandTotal}</span>`;
+        grid.appendChild(gCell);
+      }
+
+      leftBox.appendChild(grid);
+      matrixVisual.appendChild(leftBox);
+
+      if (mode === 'transpose') {
+        const rightBox = document.createElement('div');
+        rightBox.innerHTML = `<div style="font-size:0.8rem;font-weight:700;color:var(--primary);margin-bottom:4px;">Transpoz T (${c}x${r})</div>`;
+        const tGrid = document.createElement('div');
+        tGrid.className = 'matrix-grid';
+        tGrid.style.gridTemplateColumns = `repeat(${r}, 58px)`;
+        for (let j = 0; j < c; j++) {
+          for (let i = 0; i < r; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'matrix-cell diag-main';
+            cell.innerHTML = `<span class="m-idx">[${j}][${i}]</span><span class="m-val">${matrix[i][j]}</span>`;
+            tGrid.appendChild(cell);
+          }
+        }
+        rightBox.appendChild(tGrid);
+        matrixVisual.appendChild(rightBox);
+      }
+
+      if ((mode === 'main_diag' || mode === 'anti_diag') && r !== c) {
+        matrixNote.innerHTML = `<span class="badge badge-warn">ℹ️ Kare matris değil (${r}x${c}); köşegen min(${r},${c}) = ${n} eleman üzerinden hesaplandı.</span>`;
+      }
+    }
+
+    function runSim() {
+      const mode = modeSelect.value;
+      const r = matrix.length;
+      const c = matrix[0].length;
+      const n = Math.min(r, c);
+
+      JavaApp.setCode('java-code', buildJavaCode(mode));
+      renderVisual(mode);
+      JavaApp.consoleClear('console');
+
+      JavaApp.consoleLog('console', `Boyut: ${r}x${c}`, 'info');
+
+      if (mode === 'sums') {
+        for (let i = 0; i < r; i++) {
+          const s = matrix[i].reduce((a, b) => a + b, 0);
+          JavaApp.consoleLog('console', `Satir ${i} toplami: ${s}`, 'out');
+        }
+        for (let j = 0; j < c; j++) {
+          let s = 0;
+          for (let i = 0; i < r; i++) s += matrix[i][j];
+          JavaApp.consoleLog('console', `Sutun ${j} toplami: ${s}`, 'out');
+        }
+      } else if (mode === 'main_diag') {
+        let top = 0;
+        for (let i = 0; i < n; i++) {
+          JavaApp.consoleLog('console', `m[${i}][${i}] = ${matrix[i][i]}`, 'out');
+          top += matrix[i][i];
+        }
+        JavaApp.consoleLog('console', `Ana kosegen toplami: ${top}`, 'info');
+      } else if (mode === 'anti_diag') {
+        let top = 0;
+        for (let i = 0; i < n; i++) {
+          const j = n - 1 - i;
+          JavaApp.consoleLog('console', `m[${i}][${j}] = ${matrix[i][j]}`, 'out');
+          top += matrix[i][j];
+        }
+        JavaApp.consoleLog('console', `Yan kosegen toplami: ${top}`, 'info');
+      } else {
+        JavaApp.consoleLog('console', `Transpoz (${c}x${r}):`, 'info');
+        for (let j = 0; j < c; j++) {
+          const tRow = [];
+          for (let i = 0; i < r; i++) tRow.push(matrix[i][j]);
+          JavaApp.consoleLog('console', `[${tRow.join(', ')}]`, 'out');
+        }
+      }
+    }
+
+    function rebuildSize() {
+      initMatrix(Number(rowsInput.value), Number(colsInput.value), false);
+      runSim();
+    }
+
+    rowsInput.addEventListener('change', rebuildSize);
+    colsInput.addEventListener('change', rebuildSize);
+    modeSelect.addEventListener('change', runSim);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+    document.getElementById('rand-btn').addEventListener('click', () => {
+      initMatrix(Number(rowsInput.value), Number(colsInput.value), true);
+      runSim();
+    });
+    document.getElementById('seq-btn').addEventListener('click', () => {
+      initMatrix(Number(rowsInput.value), Number(colsInput.value), false);
+      runSim();
+    });
+
+    initMatrix(3, 3, false);
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '2_3', [
+      {
+        type: 'text',
+        question: 'int[][] tablo = new int[4][6]; dizisi için tablo.length ve tablo[0].length değerlerini aralarına virgül koyarak yazın (Örn: 2, 3).',
+        answer: ['4, 6', '4,6'],
+        placeholder: 'Örn: 4, 6',
+        explanation: 'tablo.length satır sayısını (4), tablo[0].length ise ilk satırdaki sütun sayısını (6) verir.'
+      },
+      {
+        type: 'mcq',
+        question: '3x3 bir kare matriste yan köşegen (anti-diagonal) elemanlarının indeks koşulu nedir?',
+        options: [
+          'i == j',
+          'i + j == 3',
+          'i + j == 2',
+          'i - j == 0'
+        ],
+        answer: 2,
+        explanation: 'n x n kare matriste yan köşegen i + j == n - 1 koşulunu sağlar. n = 3 için (0,2), (1,1), (2,0) yani i + j == 2.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodun konsol çıktısı nedir?',
+        code: 'int[][] m = { {1, 2, 3}, {4, 5, 6} };\nSystem.out.println(m[1][2]);',
+        answer: ['6'],
+        placeholder: 'Sayısal çıktı...',
+        explanation: 'm[1] ikinci satırdır ({4, 5, 6}), [2] ise o satırın 3. elemanı olan 6\'dır.'
+      },
+      {
+        type: 'mcq',
+        question: '2x4 boyutundaki bir matrisin transpozu (devriği) hangi boyutta olur?',
+        options: [
+          '2x4',
+          '4x2',
+          '4x4',
+          '2x2'
+        ],
+        answer: 1,
+        explanation: 'Transpoz işleminde satırlar sütun, sütunlar satır olur. Dolayısıyla r x c matrisin transpozu c x r (4x2) olur.'
+      }
+    ]);
+  </script>
+</body>
+</html>

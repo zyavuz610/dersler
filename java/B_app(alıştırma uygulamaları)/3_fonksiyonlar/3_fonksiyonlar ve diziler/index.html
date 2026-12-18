@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3.3 - Metotlara Dizi Gönderme ve Döndürme</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .mem-diagram {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 620px) { .mem-diagram { grid-template-columns: 1fr; } }
+    .mem-col {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .mem-col h4 {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .ref-pill {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-family: monospace;
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .ref-pill.rebound {
+      background: var(--warn-soft);
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: Metotlarda Dizi Referansları ve Varargs (<code>int...</code>)</h2>
+      <ul class="summary-list">
+        <li>Diziler Java'da <strong>nesnedir</strong>. Bir dizi metoda gönderildiğinde, dizinin kendisi değil <strong>bellek adresinin (referansının) kopyası</strong> aktarılır.</li>
+        <li>Metot içinde <code>dizi[0] = 99;</code> yaparsanız aynı Heap nesnesi değiştiği için <code>main</code> içindeki dizi <strong>değişir!</strong></li>
+        <li>Ancak metot içinde <code>dizi = new int[]{7, 8, 9};</code> derseniz, yalnızca yerel parametre yeni bir adrese yönlenir; <code>main</code>'deki dizi <strong>değişmez!</strong></li>
+        <li><strong>Varargs (<code>int... sayilar</code>):</strong> Metoda 0, 1 veya daha fazla argüman göndermeyi sağlar; metot içinde normal bir <code>int[]</code> dizisi gibi kullanılır.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Dizi Referansları & Varargs Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="mode-select">Deney Seçimi</label>
+            <select id="mode-select">
+              <option value="mutate">1. Eleman Değiştir: dizi[0] = yeniDeger (Orijinal DEĞİŞİR)</option>
+              <option value="reassign">2. Referansı Yenile: dizi = new int[]{7, 8, 9} (Orijinal DEĞİŞMEZ)</option>
+              <option value="varargs">3. Varargs: topla(int... sayilar)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="arr-input" id="arr-label">Başlangıç Dizisi (virgülle ayrılmış)</label>
+            <input type="text" id="arr-input" value="10, 20, 30, 40">
+          </div>
+
+          <div class="control-group" id="newval-group">
+            <label for="newval-input"><code>dizi[0]</code> için yeni değer</label>
+            <input type="number" id="newval-input" value="99">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="vis-title">Stack (Referanslar) → Heap (Dizi Nesneleri)</div>
+            <div id="visual-area"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span id="code-file">DiziReferansLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('3_3', '3.3 - Metotlara Dizi Gönderme ve Döndürme');
+
+    const modeSelect = document.getElementById('mode-select');
+    const arrInput = document.getElementById('arr-input');
+    const arrLabel = document.getElementById('arr-label');
+    const newvalGroup = document.getElementById('newval-group');
+    const newvalInput = document.getElementById('newval-input');
+    const visualArea = document.getElementById('visual-area');
+    const visTitle = document.getElementById('vis-title');
+
+    function parseNums() {
+      const trimmed = arrInput.value.trim();
+      if (!trimmed) return [];
+      return trimmed.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+    }
+
+    function runSim() {
+      const mode = modeSelect.value;
+      const nums = parseNums();
+      const safeNums = nums.length > 0 ? nums : [10, 20, 30];
+      const newVal = parseInt(newvalInput.value, 10) || 99;
+
+      newvalGroup.style.display = mode === 'mutate' ? 'block' : 'none';
+      arrLabel.textContent = mode === 'varargs'
+        ? 'topla(...) Argümanları (boş bırakıp 0 argüman da deneyebilirsiniz)'
+        : 'Başlangıç Dizisi (virgülle ayrılmış)';
+
+      JavaApp.consoleClear('console');
+
+      if (mode === 'mutate') {
+        const after = [...safeNums];
+        after[0] = newVal;
+
+        JavaApp.setCode('java-code', `import java.util.Arrays;
+
+public class DiziReferansLab {
+    static void degistir(int[] d) {
+        d[0] = ${newVal}; // Ayni Heap nesnesini degistirir!
+    }
+
+    public static void main(String[] args) {
+        int[] sayilar = { ${safeNums.join(', ')} };
+        System.out.println("Once : " + Arrays.toString(sayilar));
+        degistir(sayilar);
+        System.out.println("Sonra: " + Arrays.toString(sayilar));
+    }
+}`);
+        visTitle.textContent = 'Stack → Heap: Aynı Nesne Değiştirildi';
+        visualArea.innerHTML = `
+          <div class="mem-diagram">
+            <div class="mem-col">
+              <h4>Stack (Referanslar)</h4>
+              <span class="ref-pill">main: sayilar → @0x10A</span>
+              <span class="ref-pill">degistir: d → @0x10A</span>
+            </div>
+            <div class="mem-col">
+              <h4>Heap (@0x10A)</h4>
+              <div class="array-cells">${after.map((v, i) => `<div class="array-cell ${i === 0 ? 'active' : ''}"><div class="cell-idx">[${i}]</div><div class="cell-val">${v}</div></div>`).join('')}</div>
+            </div>
+          </div>`;
+
+        JavaApp.consoleLog('console', `Once : [${safeNums.join(', ')}]`, 'out');
+        JavaApp.consoleLog('console', `Sonra: [${after.join(', ')}]`, 'out');
+        JavaApp.consoleLog('console', `💡 sayilar ve d aynı @0x10A adresini gösterdiği için main dizisi DEĞİŞTİ.`, 'info');
+      } else if (mode === 'reassign') {
+        JavaApp.setCode('java-code', `import java.util.Arrays;
+
+public class DiziReferansLab {
+    static void yenile(int[] d) {
+        d = new int[]{ 7, 8, 9 }; // Sadece yerel referans degisir!
+        System.out.println("Metot ici d: " + Arrays.toString(d));
+    }
+
+    public static void main(String[] args) {
+        int[] sayilar = { ${safeNums.join(', ')} };
+        System.out.println("Once : " + Arrays.toString(sayilar));
+        yenile(sayilar);
+        System.out.println("Sonra: " + Arrays.toString(sayilar));
+    }
+}`);
+        visTitle.textContent = 'Stack → Heap: Yerel Referans Yeni Nesneye Yönlendi';
+        visualArea.innerHTML = `
+          <div class="mem-diagram">
+            <div class="mem-col">
+              <h4>Stack (Referanslar)</h4>
+              <span class="ref-pill">main: sayilar → @0x10A</span>
+              <span class="ref-pill rebound">yenile: d → @0x20B (Yeni!)</span>
+            </div>
+            <div class="mem-col">
+              <h4>Heap Nesneleri</h4>
+              <div style="font-size:0.78rem;color:var(--primary);font-weight:700;">@0x10A (main dizisi korundu):</div>
+              <div class="array-cells" style="margin-bottom:8px;">${safeNums.map((v, i) => `<div class="array-cell"><div class="cell-idx">[${i}]</div><div class="cell-val">${v}</div></div>`).join('')}</div>
+              <div style="font-size:0.78rem;color:var(--warn);font-weight:700;">@0x20B (sadece metot içi):</div>
+              <div class="array-cells">${[7, 8, 9].map((v, i) => `<div class="array-cell highlight"><div class="cell-idx">[${i}]</div><div class="cell-val">${v}</div></div>`).join('')}</div>
+            </div>
+          </div>`;
+
+        JavaApp.consoleLog('console', `Once : [${safeNums.join(', ')}]`, 'out');
+        JavaApp.consoleLog('console', `Metot ici d: [7, 8, 9]`, 'warn');
+        JavaApp.consoleLog('console', `Sonra: [${safeNums.join(', ')}]`, 'out');
+        JavaApp.consoleLog('console', `💡 d = new int[]{...} yalnızca yerel kopya referansı değiştirir; main'deki sayilar DEĞİŞMEZ!`, 'info');
+      } else {
+        const sum = nums.reduce((a, b) => a + b, 0);
+        JavaApp.setCode('java-code', `public class DiziReferansLab {
+    static int topla(int... sayilar) {
+        System.out.println("Gelen arguman sayisi: " + sayilar.length);
+        int top = 0;
+        for (int s : sayilar) {
+            top += s;
+        }
+        return top;
+    }
+
+    public static void main(String[] args) {
+        int sonuc = topla(${nums.join(', ')});
+        System.out.println("Toplam: " + sonuc);
+    }
+}`);
+        visTitle.textContent = `Varargs Otomatik Diziye Dönüştürüldü: int[${nums.length}]`;
+        visualArea.innerHTML = nums.length === 0
+          ? `<span class="badge badge-warn">Boş dizi: int[0] (0 argüman gönderildi)</span>`
+          : `<div class="array-cells">${nums.map((v, i) => `<div class="array-cell active"><div class="cell-idx">[${i}]</div><div class="cell-val">${v}</div></div>`).join('')}</div>`;
+
+        JavaApp.consoleLog('console', `Gelen arguman sayisi: ${nums.length}`, 'info');
+        JavaApp.consoleLog('console', `Toplam: ${sum}`, 'out');
+      }
+    }
+
+    modeSelect.addEventListener('change', runSim);
+    arrInput.addEventListener('input', runSim);
+    newvalInput.addEventListener('input', runSim);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '3_3', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki kod çalıştırıldığında ekrana hangi sayı yazdırılır?',
+        code: 'static void degistir(int[] a) { a[1] = 50; }\npublic static void main(String[] args) {\n    int[] d = {10, 20, 30};\n    degistir(d);\n    System.out.println(d[1]);\n}',
+        answer: ['50'],
+        placeholder: 'Sayısal çıktı...',
+        explanation: 'd ve a aynı Heap dizisine işaret eder; a[1] = 50 değişikliği d[1]\'i de 50 yapar.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'static void sifirla(int[] a) { a = new int[]{0, 0}; }\npublic static void main(String[] args) {\n    int[] d = {5, 6};\n    sifirla(d);\n    System.out.println(d[0]);\n}',
+        answer: ['5'],
+        placeholder: 'Sayısal çıktı...',
+        explanation: 'a = new int[]{0, 0} yalnızca yerel referans parametresini yeni bir diziye yönlendirir; main\'deki d hâlâ {5, 6} dizisini gösterir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Varargs (int... sayilar) parametresiyle ilgili hangi kural doğrudur?',
+        options: [
+          'Bir metotta en fazla 2 adet varargs parametresi olabilir',
+          'Varargs parametresi parametre listesinin EN SONUNDA yer almalıdır',
+          'Varargs metoduna en az 1 argüman göndermek zorunludur',
+          'Varargs içinde length özelliği kullanılamaz'
+        ],
+        answer: 1,
+        explanation: 'Java\'da bir metotta en fazla bir varargs parametresi olabilir ve bu parametre her zaman son sırada yer almalıdır.'
+      },
+      {
+        type: 'mcq',
+        question: 'int... x parametresi alan bir metoda hiçbir argüman vermeden f() şeklinde çağrı yapılırsa x ne olur?',
+        options: [
+          'Derleme hatası verir',
+          'x null olur',
+          'x uzunluğu 0 olan bir int[] dizisi olur',
+          'NullPointerException fırlatır'
+        ],
+        answer: 2,
+        explanation: 'Varargs metoduna argüman verilmezse Java otomatik olarak boş (new int[0]) bir dizi oluşturup geçirir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

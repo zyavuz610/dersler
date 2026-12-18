@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Java İnteraktif Öğrenme Laboratuvarı</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <h1>☕ Java İnteraktif Öğrenme ve Alıştırma Laboratuvarı</h1>
+      <p>Kod yazmadan önce Java kurallarını parametrelerle deneyerek öğrenin, canlı Java kodunu ve konsol çıktısını anında gözlemleyin, ardından her alt konudaki puanlı alıştırmalarla bilginizi ölçün.</p>
+      <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:240px;">
+          <div style="font-size:0.88rem; margin-bottom:6px; font-weight:600;" id="progress-label">Genel İlerleme: 0 / 46 konu tamamlandı</div>
+          <div class="progress-wrap"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+        <div class="score-pill" id="total-score-pill">Ortalama Puan: 0</div>
+        <button class="btn btn-secondary" id="reset-all-btn" style="font-size:0.82rem;">🗑️ Puanları Sıfırla</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px 18px;">
+      <input type="text" id="search-input" placeholder="🔍 Konu veya alt konu ara (örn: for, dizi, rekürsif, polymorphism, stream, jdbc)...">
+    </div>
+
+    <div class="module-grid" id="module-grid"></div>
+  </div>
+
+  <script src="assets/app-core.js"></script>
+  <script>
+    function renderPortal(filter = '') {
+      const scores = JavaApp.loadAllScores();
+      const grid = document.getElementById('module-grid');
+      const q = filter.trim().toLowerCase();
+
+      let totalTopics = 0;
+      let completedCount = 0;
+      let scoreSum = 0;
+
+      JavaApp.CURRICULUM.forEach(m => {
+        m.topics.forEach(t => {
+          totalTopics++;
+          if (typeof scores[t.id] === 'number') {
+            scoreSum += scores[t.id];
+            if (scores[t.id] >= 70) completedCount++;
+          }
+        });
+      });
+
+      const pct = Math.round((completedCount / totalTopics) * 100);
+      const avg = Math.round(scoreSum / totalTopics);
+      document.getElementById('progress-label').textContent = `Genel İlerleme: ${completedCount} / ${totalTopics} konu (%${pct} tamamlandı, ≥70 puan)`;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+      document.getElementById('total-score-pill').textContent = `Genel Ortalama: ${avg} / 100`;
+
+      let html = '';
+      JavaApp.CURRICULUM.forEach(m => {
+        const matched = m.topics.filter(t =>
+          !q || m.title.toLowerCase().includes(q) || t.title.toLowerCase().includes(q) || t.folder.toLowerCase().includes(q)
+        );
+        if (matched.length === 0) return;
+
+        html += `<div class="module-card">`;
+        html += `<h3>${JavaApp.escapeHtml(m.title)}</h3>`;
+        html += `<ul class="topic-list">`;
+        matched.forEach(t => {
+          const sc = scores[t.id];
+          const cls = typeof sc === 'number' ? (sc >= 70 ? 'done' : 'partial') : '';
+          const label = typeof sc === 'number' ? `${sc} puan` : 'Başla';
+          const href = `${encodeURIComponent(m.module)}/${encodeURIComponent(t.folder)}/index.html`;
+          html += `
+            <li>
+              <a class="topic-link" href="${href}">
+                <span>${JavaApp.escapeHtml(t.title)}</span>
+                <span class="topic-score ${cls}">${label}</span>
+              </a>
+            </li>
+          `;
+        });
+        html += `</ul></div>`;
+      });
+
+      grid.innerHTML = html || '<div class="card">Aramanızla eşleşen konu bulunamadı.</div>';
+    }
+
+    document.getElementById('search-input').addEventListener('input', e => renderPortal(e.target.value));
+    document.getElementById('reset-all-btn').addEventListener('click', () => {
+      if (confirm('Tüm konulardaki kayıtlı puanlar sıfırlansın mı?')) {
+        JavaApp.resetAllScores();
+        renderPortal(document.getElementById('search-input').value);
+      }
+    });
+
+    renderPortal();
+  </script>
+</body>
+</html>

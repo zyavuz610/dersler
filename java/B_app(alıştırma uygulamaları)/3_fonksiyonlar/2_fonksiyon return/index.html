@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3.2 - return Deyimi ve Değer Döndürme</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .flow-box {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--primary);
+      background: #fff;
+      font-family: monospace;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .flow-box.ok { border-color: var(--success); background: var(--success-soft); color: #166534; }
+    .flow-box.skip { border-color: #cbd5e1; background: #f1f5f9; color: #94a3b8; text-decoration: line-through; }
+    .flow-box.err { border-color: var(--danger); background: var(--danger-soft); color: #991b1b; }
+    .flow-arrow { font-weight: 700; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: <code>return</code> Deyimi, Guard Clause ve <code>void</code> Farkı</h2>
+      <ul class="summary-list">
+        <li><code>return</code> deyimi metodu <strong>anında sonlandırır</strong> ve (eğer metot <code>void</code> değilse) belirtilen değeri çağırana geri döndürür.</li>
+        <li><strong>Erken Çıkış (Guard Clause):</strong> Hatalı veya sınır dışı girdileri metodun en başında <code>if (...) return ...;</code> ile yakalamak kodu sadeleştirir; <code>return</code> sonrası satırlar çalıştırılmaz.</li>
+        <li><strong>Zincirleme Çağrı (<code>f(g(x))</code>):</strong> Önce en içteki metot <code>g(x)</code> çalışır, döndürdüğü değer dış metot <code>f(...)</code>'e parametre olarak verilir.</li>
+        <li><code>void</code> metotlar değer döndürmez; bu yüzden bir değişkene atanamaz veya <code>System.out.println(voidMetot())</code> içinde kullanılamaz!</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 return & Metot Akış Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="exp-mode">Deney Senaryosu</label>
+            <select id="exp-mode">
+              <option value="guard">1. Erken Çıkış (Guard Clause - Harf Notu)</option>
+              <option value="chain">2. Zincirleme Metot Çağrısı: f(g(x))</option>
+              <option value="void_diff">3. void vs Değer Döndüren Metot Farkı</option>
+            </select>
+          </div>
+
+          <div id="guard-panel">
+            <div class="control-group">
+              <label for="score-input">Sınav Puanı (0–100 arası geçerli; dışını da deneyin!)</label>
+              <input type="number" id="score-input" value="82">
+            </div>
+          </div>
+
+          <div id="chain-panel" style="display:none;">
+            <div class="control-group">
+              <label for="chain-x">Girdi Değeri <code>x</code></label>
+              <input type="number" id="chain-x" value="4">
+            </div>
+          </div>
+
+          <div id="void-panel" style="display:none;">
+            <div class="control-group">
+              <label for="void-choice">Denenecek Çağrı</label>
+              <select id="void-choice">
+                <option value="valid">int sonuc = karesiniDondur(x) * 2; (Geçerli)</option>
+                <option value="invalid">int sonuc = karesiniYazdir(x) * 2; (void Hatası!)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="void-x">Sayı <code>x</code></label>
+              <input type="number" id="void-x" value="5">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Çalışma Akışı Görselleştirmesi</div>
+            <div class="flow-steps" id="flow-visual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span id="code-file">ReturnLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="status-badge" class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('3_2', '3.2 - return Deyimi ve Değer Döndürme');
+
+    const expMode = document.getElementById('exp-mode');
+    const guardPanel = document.getElementById('guard-panel');
+    const chainPanel = document.getElementById('chain-panel');
+    const voidPanel = document.getElementById('void-panel');
+    const scoreInput = document.getElementById('score-input');
+    const chainX = document.getElementById('chain-x');
+    const voidChoice = document.getElementById('void-choice');
+    const voidX = document.getElementById('void-x');
+    const flowVisual = document.getElementById('flow-visual');
+    const statusBadge = document.getElementById('status-badge');
+
+    function runSim() {
+      const mode = expMode.value;
+      guardPanel.style.display = mode === 'guard' ? 'block' : 'none';
+      chainPanel.style.display = mode === 'chain' ? 'block' : 'none';
+      voidPanel.style.display = mode === 'void_diff' ? 'block' : 'none';
+      JavaApp.consoleClear('console');
+
+      if (mode === 'guard') {
+        const p = parseInt(scoreInput.value, 10);
+        const puan = isNaN(p) ? 0 : p;
+
+        const code = `public class ReturnLab {
+    static String harfNotu(int puan) {
+        // Guard Clause (Erken Cikis)
+        if (puan < 0 || puan > 100) {
+            return "GECERSIZ PUAN"; // Metot burada biter!
+        }
+        if (puan >= 85) return "AA";
+        if (puan >= 70) return "BB";
+        if (puan >= 50) return "CC";
+        return "FF";
+    }
+
+    public static void main(String[] args) {
+        String sonuc = harfNotu(${puan});
+        System.out.println("Puan: ${puan} -> Not: " + sonuc);
+    }
+}`;
+        JavaApp.setCode('java-code', code);
+
+        let res = 'FF';
+        let hitStep = 4;
+        if (puan < 0 || puan > 100) { res = 'GECERSIZ PUAN'; hitStep = 0; }
+        else if (puan >= 85) { res = 'AA'; hitStep = 1; }
+        else if (puan >= 70) { res = 'BB'; hitStep = 2; }
+        else if (puan >= 50) { res = 'CC'; hitStep = 3; }
+
+        const labels = [
+          'Guard: <0 || >100',
+          'puan >= 85 → AA',
+          'puan >= 70 → BB',
+          'puan >= 50 → CC',
+          'return "FF"'
+        ];
+        flowVisual.innerHTML = labels.map((lbl, i) => {
+          const cls = i === hitStep ? (i === 0 ? 'err' : 'ok') : (i > hitStep ? 'skip' : '');
+          const prefix = i === hitStep ? '🛑 ' : (i > hitStep ? '⊘ ' : '✓ ');
+          return `<div class="flow-box ${cls}">${prefix}${lbl}</div>${i < labels.length - 1 ? '<span class="flow-arrow">→</span>' : ''}`;
+        }).join('');
+
+        statusBadge.className = hitStep === 0 ? 'badge badge-warn' : 'badge badge-success';
+        statusBadge.textContent = hitStep === 0 ? 'Erken Çıkış' : 'Başarılı';
+        JavaApp.consoleLog('console', `Puan: ${puan} -> Not: ${res}`, hitStep === 0 ? 'warn' : 'out');
+        JavaApp.consoleLog('console', `💡 ${hitStep + 1}. kontrolde return çalıştı; sonraki ${4 - hitStep} kontrol hiç çalıştırılmadı.`, 'info');
+      } else if (mode === 'chain') {
+        const x = parseInt(chainX.value, 10) || 0;
+        const gVal = x * 2 + 1;
+        const fVal = gVal * gVal;
+
+        const code = `public class ReturnLab {
+    static int g(int x) {
+        return x * 2 + 1;
+    }
+    static int f(int y) {
+        return y * y;
+    }
+
+    public static void main(String[] args) {
+        int sonuc = f(g(${x})); // Once g(${x}), sonra f(...)
+        System.out.println("g(${x}) = " + g(${x}));
+        System.out.println("f(g(${x})) = " + sonuc);
+    }
+}`;
+        JavaApp.setCode('java-code', code);
+
+        flowVisual.innerHTML = `
+          <div class="flow-box">x = ${x}</div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-box">g(${x}) = ${x}*2+1 = ${gVal}</div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-box ok">f(${gVal}) = ${gVal}*${gVal} = ${fVal}</div>
+        `;
+        statusBadge.className = 'badge badge-success';
+        statusBadge.textContent = 'Başarılı';
+        JavaApp.consoleLog('console', `g(${x}) = ${gVal}`, 'out');
+        JavaApp.consoleLog('console', `f(g(${x})) = ${fVal}`, 'out');
+      } else {
+        const x = parseInt(voidX.value, 10) || 0;
+        const valid = voidChoice.value === 'valid';
+        const callLine = valid
+          ? `int sonuc = karesiniDondur(${x}) * 2;\n        System.out.println("Sonuc = " + sonuc);`
+          : `int sonuc = karesiniYazdir(${x}) * 2; // DERLEME HATASI!`;
+
+        const code = `public class ReturnLab {
+    static int karesiniDondur(int n) {
+        return n * n;
+    }
+    static void karesiniYazdir(int n) {
+        System.out.println(n * n);
+    }
+
+    public static void main(String[] args) {
+        ${callLine}
+    }
+}`;
+        JavaApp.setCode('java-code', code);
+
+        if (valid) {
+          const sq = x * x;
+          flowVisual.innerHTML = `
+            <div class="flow-box">karesiniDondur(${x})</div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-box ok">return ${sq}</div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-box ok">${sq} * 2 = ${sq * 2}</div>
+          `;
+          statusBadge.className = 'badge badge-success';
+          statusBadge.textContent = 'Derlendi & Çalıştı';
+          JavaApp.consoleLog('console', `Sonuc = ${sq * 2}`, 'out');
+        } else {
+          flowVisual.innerHTML = `
+            <div class="flow-box err">karesiniYazdir(${x}) → void (değer yok!)</div>
+            <span class="flow-arrow">✖</span>
+            <div class="flow-box err">int sonuc = (void) * 2 → DERLEME HATASI</div>
+          `;
+          statusBadge.className = 'badge badge-danger';
+          statusBadge.textContent = 'Derleme Hatası!';
+          JavaApp.consoleLog('console', `ReturnLab.java:10: error: 'void' type not allowed here`, 'err');
+          JavaApp.consoleLog('console', `        int sonuc = karesiniYazdir(${x}) * 2;`, 'err');
+          JavaApp.consoleLog('console', `💡 void metotlar sadece işlem yapar, geri değer döndürmez!`, 'warn');
+        }
+      }
+    }
+
+    expMode.addEventListener('change', runSim);
+    scoreInput.addEventListener('input', runSim);
+    chainX.addEventListener('input', runSim);
+    voidChoice.addEventListener('change', runSim);
+    voidX.addEventListener('input', runSim);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '3_2', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'static int a(int x) { return x + 3; }\nstatic int b(int x) { return x * 2; }\npublic static void main(String[] args) {\n    System.out.println(b(a(4)));\n}',
+        answer: ['14'],
+        placeholder: 'Sayısal çıktı...',
+        explanation: 'Önce içteki a(4) çalışır ve 7 döndürür. Ardından b(7) çalışır ve 14 döndürür.'
+      },
+      {
+        type: 'mcq',
+        question: 'void dönüş tipine sahip bir metot içinde sade "return;" (değersiz) yazılabilir mi?',
+        options: [
+          'Hayır, derleme hatası verir',
+          'Evet, metottan erken çıkmak için kullanılabilir',
+          'Sadece main metodunda yasaktır',
+          'Yalnızca 0 döndürür'
+        ],
+        answer: 1,
+        explanation: 'void metotlarda "return;" (yanında değer olmadan) metodu anında sonlandırmak için geçerlidir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir metot içinde return deyiminden hemen sonra yazılan çalıştırılabilir bir satır için Java derleyicisi ne yapar?',
+        options: [
+          'Sessizce atlar',
+          'Uyarı verir ama çalıştırır',
+          '"unreachable statement" derleme hatası verir',
+          'Çalışma zamanında hata fırlatır'
+        ],
+        answer: 2,
+        explanation: 'Java derleyicisi asla ulaşılamayacak kodu (unreachable statement) derleme hatası olarak reddeder.'
+      },
+      {
+        type: 'mcq',
+        question: 'int x = yazdir(5); satırı (yazdir metodu void ise) neden hatalıdır?',
+        options: [
+          '5 sayısı int değildir',
+          'void metot değer döndürmediği için int değişkene atanamaz',
+          'yazdir metodu static değildir',
+          'Hata yoktur, x = 0 olur'
+        ],
+        answer: 1,
+        explanation: 'void metotlar herhangi bir değer üretmez; dolayısıyla atama veya aritmetik ifadelerde kullanılamaz.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.8 Kalıtım (Inheritance / IS-A)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .tree-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+    }
+    .tree-node {
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 8px 14px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .tree-node.super { background: #eff6ff; }
+    .tree-node.sub { border-color: var(--success); background: #f0fdf4; }
+    .tree-node.err { border-color: var(--danger); background: #fef2f2; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Kalıtım (Inheritance / IS-A)</h2>
+      <ul class="summary-list">
+        <li><strong>Kalıtım (<code>extends</code>)</strong>, bir alt sınıfın (<em>subclass</em>) üst sınıfın (<em>superclass</em>) özellik ve metotlarını miras almasını sağlar: <em>"Köpek bir Hayvandır (IS-A)"</em>.</li>
+        <li><strong><code>super(...)</code> Kurucu Zinciri:</strong> Alt sınıf nesnesi oluşturulurken <strong>önce üst sınıfın kurucusu</strong>, ardından alt sınıfın kurucusu çalışır.</li>
+        <li><strong>Erişim Kuralları:</strong> Üst sınıftaki <code>protected</code> ve <code>public</code> alanlara alt sınıftan doğrudan erişilebilir; ancak <code>private</code> alanlara alt sınıftan doğrudan erişilemez (yalnızca getter/setter ile erişilir).</li>
+        <li>Java'da bir sınıf en fazla <strong>tek bir sınıftan</strong> kalıtım alabilir (<em>single inheritance</em>).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Hayvan ➔ Köpek / Kedi Kalıtım &amp; Erişim Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="sub-type">Alt Sınıf (Subclass)</label>
+              <select id="sub-type">
+                <option value="Kopek">Kopek extends Hayvan</option>
+                <option value="Kedi">Kedi extends Hayvan</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="inp-ad">ad (protected String)</label>
+              <input type="text" id="inp-ad" value="Karabaş">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="inp-yas">yas (private int)</label>
+            <input type="number" id="inp-yas" min="1" max="25" value="3">
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-private-err">
+            <span><strong>Erişim Deneyi:</strong> Alt sınıftan üst sınıfın <code>private int yas</code> alanına doğrudan erişmeyi dene</span>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Kalıtım Hiyerarşisi &amp; Kurucu Sırası</div>
+            <div class="tree-box" id="tree-box"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Main.java</span>
+            <span class="badge" id="code-badge">extends &amp; super</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success" id="status-badge">Başarılı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_8', '5.8 Kalıtım (Inheritance / IS-A)');
+
+    const elSub = document.getElementById('sub-type');
+    const elAd = document.getElementById('inp-ad');
+    const elYas = document.getElementById('inp-yas');
+    const elPrivErr = document.getElementById('chk-private-err');
+
+    function getState() {
+      return {
+        sub: elSub.value,
+        ad: elAd.value.trim() || 'Pamuk',
+        yas: Math.max(1, parseInt(elYas.value, 10) || 3),
+        privErr: elPrivErr.checked
+      };
+    }
+
+    function buildCode() {
+      const { sub, ad, yas, privErr } = getState();
+      const sound = sub === 'Kopek' ? 'Hav hav! 🐶' : 'Miyav! 🐱';
+      const yasExpr = privErr ? 'yas // ❌ DERLEME HATASI (private!)' : 'getYas()';
+
+      return [
+        'class Hayvan {',
+        '    protected String ad; // Alt sınıflar doğrudan erişebilir',
+        '    private int yas;     // Alt sınıflar doğrudan erişemez!',
+        '',
+        '    Hayvan(String ad, int yas) {',
+        '        this.ad = ad;',
+        '        this.yas = yas;',
+        '        System.out.println("1) Hayvan kurucusu çalıştı: " + ad);',
+        '    }',
+        '',
+        '    public int getYas() { return yas; }',
+        '',
+        '    void sesCikar() {',
+        '        System.out.println(ad + " ses çıkarıyor...");',
+        '    }',
+        '}',
+        '',
+        `class ${sub} extends Hayvan {`,
+        `    ${sub}(String ad, int yas) {`,
+        '        super(ad, yas); // Önce üst sınıf kurucusu çağrılır',
+        `        System.out.println("2) ${sub} kurucusu çalıştı");`,
+        '    }',
+        '',
+        '    @Override',
+        '    void sesCikar() {',
+        `        System.out.println(ad + " (" + ${yasExpr} + " yaş): ${sound}");`,
+        '    }',
+        '}',
+        '',
+        'public class Main {',
+        '    public static void main(String[] args) {',
+        `        ${sub} h = new ${sub}("${ad}", ${yas});`,
+        '        h.sesCikar();',
+        '    }',
+        '}'
+      ].join('\n');
+    }
+
+    function runSim() {
+      const { sub, ad, yas, privErr } = getState();
+      const sound = sub === 'Kopek' ? 'Hav hav! 🐶' : 'Miyav! 🐱';
+      const status = document.getElementById('status-badge');
+
+      document.getElementById('tree-box').innerHTML = `
+        <div class="tree-node super">
+          <strong>Hayvan (Superclass)</strong><br>
+          🔓 protected String ad = "${JavaApp.escapeHtml(ad)}"<br>
+          🔒 private int yas = ${yas}
+        </div>
+        <div style="font-weight:700;color:var(--primary);">⬆️ extends (IS-A)</div>
+        <div class="tree-node ${privErr ? 'err' : 'sub'}">
+          <strong>${sub} (Subclass)</strong><br>
+          super("${JavaApp.escapeHtml(ad)}", ${yas}) ➔ Önce Hayvan, sonra ${sub}<br>
+          ${privErr ? '❌ private yas alanına doğrudan erişim engellendi!' : '✅ protected ad + getYas() ile güvenli erişim'}
+        </div>
+      `;
+
+      JavaApp.consoleClear('console');
+      if (privErr) {
+        status.textContent = 'Derleme Hatası';
+        status.className = 'badge badge-danger';
+        JavaApp.consoleLog('console', `${sub}.java:26: error: yas has private access in Hayvan`, 'err');
+        JavaApp.consoleLog('console', `        System.out.println(ad + " (" + yas + " yaş): ${sound}");`, 'err');
+        JavaApp.consoleLog('console', '// Alt sınıflar üst sınıfın private alanlarını doğrudan okuyamaz; getYas() kullanmalıdır.', 'warn');
+        return;
+      }
+
+      status.textContent = 'Başarılı';
+      status.className = 'badge badge-success';
+      JavaApp.consoleLog('console', `1) Hayvan kurucusu çalıştı: ${ad}`, 'info');
+      JavaApp.consoleLog('console', `2) ${sub} kurucusu çalıştı`, 'info');
+      JavaApp.consoleLog('console', `${ad} (${yas} yaş): ${sound}`, 'out');
+    }
+
+    function update(run = true) {
+      JavaApp.setCode('java-code', buildCode());
+      if (run) runSim();
+    }
+
+    elSub.addEventListener('change', () => {
+      elAd.value = elSub.value === 'Kopek' ? 'Karabaş' : 'Tekir';
+      update(true);
+    });
+    [elAd, elYas].forEach(el => el.addEventListener('input', () => update(false)));
+    elPrivErr.addEventListener('change', () => update(true));
+    document.getElementById('run-btn').addEventListener('click', () => update(true));
+    update(true);
+
+    JavaApp.initQuiz('quiz-root', '5_8', [
+      {
+        type: 'mcq',
+        question: 'Bir alt sınıf nesnesi new Kopek() ile oluşturulduğunda kurucular hangi sırayla çalışır?',
+        options: [
+          'Önce Kopek, sonra Hayvan',
+          'Önce Hayvan (üst sınıf), sonra Kopek (alt sınıf)',
+          'Yalnızca Kopek kurucusu çalışır',
+          'Rastgele sırayla çalışır'
+        ],
+        answer: 1,
+        explanation: 'Java\'da her alt sınıf kurucusunun ilk satırında (açıkça veya örtük olarak) super(...) çağrılır; bu yüzden önce üst sınıf kurulur.'
+      },
+      {
+        type: 'mcq',
+        question: 'Üst sınıfta hangi erişim belirleyici ile tanımlanan alanlara alt sınıftan doğrudan erişilemez?',
+        options: ['public', 'protected', 'private', 'Hiçbiri'],
+        answer: 2,
+        explanation: 'private üyeler yalnızca tanımlandıkları sınıfın içinden doğrudan erişilebilir; alt sınıflar getter/setter kullanmalıdır.'
+      },
+      {
+        type: 'text',
+        question: 'Java\'da bir sınıfın başka bir sınıftan kalıtım alması için kullanılan anahtar kelime nedir?',
+        answer: 'extends',
+        placeholder: 'Anahtar kelime...',
+        explanation: 'Sınıflar arası kalıtım extends anahtar kelimesi ile yapılır (örn: class Kopek extends Hayvan).'
+      },
+      {
+        type: 'mcq',
+        question: 'Java\'da bir sınıf aynı anda iki farklı sınıftan (class C extends A, B) kalıtım alabilir mi?',
+        options: [
+          'Evet, sınırsız sayıda sınıftan kalıtım alabilir.',
+          'Hayır, Java sınıflarda tekli kalıtımı (single inheritance) destekler.',
+          'Sadece ikisi de static ise alabilir.',
+          'Sadece ikisi de aynı dosyadaysa alabilir.'
+        ],
+        answer: 1,
+        explanation: 'Diamond problem\'i önlemek için Java sınıflarda çoklu kalıtıma izin vermez; bunun yerine birden fazla interface uygulanabilir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

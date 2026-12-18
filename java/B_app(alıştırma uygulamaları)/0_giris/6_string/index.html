@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0.6 String Metotları ve Karşılaştırma</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .pool-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 650px) { .pool-compare { grid-template-columns: 1fr; } }
+    .mem-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+    }
+    .mem-card strong { color: #1e3a8a; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🔤 Java <code>String</code> Sınıfı, Metotları ve Karşılaştırma</h2>
+      <ul class="summary-list">
+        <li>Java'da <code>String</code> <strong>değiştirilemez (immutable)</strong> bir nesnedir; <code>toUpperCase()</code>, <code>replace()</code> gibi metotlar orijinali değiştirmez, yeni bir <code>String</code> döndürür.</li>
+        <li>İndeksler <strong>0'dan</strong> başlar. <code>substring(bas, bit)</code> metodu <code>bas</code> dahil, <code>bit</code> <strong>hariç</strong> keser.</li>
+        <li><strong>Çok Önemli:</strong> <code>==</code> operatörü <strong>bellek adresini (referansı)</strong> karşılaştırır! Metin içeriğini karşılaştırmak için her zaman <code>s1.equals(s2)</code> kullanılmalıdır.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 String Metotları ve Referans Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="s1-input">s1 Metni</label>
+              <input type="text" id="s1-input" value="  Merhaba Java  ">
+            </div>
+            <div class="control-group">
+              <label for="s2-input">s2 Metni</label>
+              <input type="text" id="s2-input" value="Merhaba Java">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="method-sel">Uygulanacak String Metodu / Karşılaştırma</label>
+            <select id="method-sel">
+              <option value="length">s1.length() — Uzunluk</option>
+              <option value="upper">s1.toUpperCase() — Büyük Harf</option>
+              <option value="lower">s1.toLowerCase() — Küçük Harf</option>
+              <option value="trim">s1.trim() — Baş/Son Boşlukları Sil</option>
+              <option value="substring" selected>s1.substring(bas, bit) — Alt Metin Kes</option>
+              <option value="indexOf">s1.indexOf(aranan) — İlk İndeksi Bul</option>
+              <option value="replace">s1.replace(eski, yeni) — Değiştir</option>
+              <option value="equals">equals() vs == ve new String() Farkı</option>
+            </select>
+          </div>
+
+          <div id="params-substring" class="control-row">
+            <div class="control-group">
+              <label for="sub-bas">Başlangıç İndeksi (dahil)</label>
+              <input type="number" id="sub-bas" min="0" value="2">
+            </div>
+            <div class="control-group">
+              <label for="sub-bit">Bitiş İndeksi (hariç)</label>
+              <input type="number" id="sub-bit" min="0" value="9">
+            </div>
+          </div>
+
+          <div id="params-indexOf" class="control-group" style="display:none;">
+            <label for="idx-search">Aranan Alt Metin</label>
+            <input type="text" id="idx-search" value="Java">
+          </div>
+
+          <div id="params-replace" class="control-row" style="display:none;">
+            <div class="control-group">
+              <label for="rep-old">Eski Metin</label>
+              <input type="text" id="rep-old" value="Java">
+            </div>
+            <div class="control-group">
+              <label for="rep-new">Yeni Metin</label>
+              <input type="text" id="rep-new" value="Dünya">
+            </div>
+          </div>
+
+          <div id="params-equals" style="display:none;">
+            <label class="checkbox-row">
+              <input type="checkbox" id="use-new-string" checked>
+              <span><code>s2</code> nesnesini <code>new String("...")</code> ile Heap'te ayrı oluştur</span>
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-warn" id="btn-eq-demo">⚖️ == vs equals() Deneyi</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">🔎 s1 Karakter İndeks Haritası (0'dan başlar)</div>
+            <div class="array-cells" id="char-cells"></div>
+            <div id="extra-visual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>StringLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span>JVM Simülasyonu</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('0_6', '0.6 String Metotları ve Karşılaştırma');
+
+    function escJ(s) {
+      return String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
+    function renderChars(str, highlightStart = -1, highlightEnd = -1) {
+      const box = document.getElementById('char-cells');
+      if (!str.length) {
+        box.innerHTML = '<span style="color:var(--muted); font-size:0.85rem;">(Boş String — uzunluk 0)</span>';
+        return;
+      }
+      const maxShow = Math.min(str.length, 28);
+      let html = '';
+      for (let i = 0; i < maxShow; i++) {
+        const ch = str[i] === ' ' ? '␣' : JavaApp.escapeHtml(str[i]);
+        const cls = (i >= highlightStart && i < highlightEnd) ? 'active' : '';
+        html += `<div class="array-cell ${cls}" style="min-width:40px;"><div class="cell-idx">${i}</div><div class="cell-val">${ch}</div></div>`;
+      }
+      if (str.length > maxShow) {
+        html += `<span class="badge">+${str.length - maxShow} karakter daha</span>`;
+      }
+      box.innerHTML = html;
+    }
+
+    function updateAndRun() {
+      const s1 = document.getElementById('s1-input').value;
+      const s2 = document.getElementById('s2-input').value;
+      const method = document.getElementById('method-sel').value;
+
+      document.getElementById('params-substring').style.display = method === 'substring' ? 'grid' : 'none';
+      document.getElementById('params-indexOf').style.display = method === 'indexOf' ? 'block' : 'none';
+      document.getElementById('params-replace').style.display = method === 'replace' ? 'grid' : 'none';
+      document.getElementById('params-equals').style.display = method === 'equals' ? 'block' : 'none';
+
+      JavaApp.consoleClear('console');
+      document.getElementById('extra-visual').innerHTML = '';
+
+      let code = '';
+      let hlStart = -1, hlEnd = -1;
+
+      if (method === 'length') {
+        code = `public class StringLab {\n    public static void main(String[] args) {\n        String s1 = "${escJ(s1)}";\n        System.out.println("Uzunluk: " + s1.length());\n    }\n}`;
+        JavaApp.consoleLog('console', `Uzunluk: ${s1.length()}`, 'out');
+      } else if (method === 'upper') {
+        code = `public class StringLab {\n    public static void main(String[] args) {\n        String s1 = "${escJ(s1)}";\n        System.out.println("Büyük: [" + s1.toUpperCase() + "]");\n        System.out.println("Orijinal s1 değişmedi: [" + s1 + "]");\n    }\n}`;
+        JavaApp.consoleLog('console', `Büyük: [${s1.toUpperCase()}]`, 'out');
+        JavaApp.consoleLog('console', `Orijinal s1 değişmedi: [${s1}]`, 'info');
+      } else if (method === 'lower') {
+        code = `public class StringLab {\n    public static void main(String[] args) {\n        String s1 = "${escJ(s1)}";\n        System.out.println("Küçük: [" + s1.toLowerCase() + "]");\n    }\n}`;
+        JavaApp.consoleLog('console', `Küçük: [${s1.toLowerCase()}]`, 'out');
+      } else if (method === 'trim') {
+        code = `public class StringLab {\n    public static void main(String[] args) {\n        String s1 = "${escJ(s1)}";\n        String temiz = s1.trim();\n        System.out.println("trim(): [" + temiz + "] (uzunluk: " + temiz.length() + ")");\n    }\n}`;
+        const t = s1.trim();
+        JavaApp.consoleLog('console', `trim(): [${t}] (uzunluk: ${t.length()})`, 'out');
+      } else if (method === 'substring') {
+        const bas = parseInt(document.getElementById('sub-bas').value, 10) || 0;
+        const bit = parseInt(document.getElementById('sub-bit').value, 10) || 0;
+        code = `public class StringLab {\n    public static void main(String[] args) {\n        String s1 = "${escJ(s1)}";\n        String parca = s1.substring(${bas}, ${bit});\n        System.out.println("substring(${bas}, ${bit}) = [" + parca + "]");\n    }\n}`;
+        if (bas < 0 || bit > s1.length() || bas > bit) {
+          JavaApp.consoleLog('console', `Exception in thread "main" java.lang.StringIndexOutOfBoundsException: begin ${bas}, end ${bit}, length ${s1.length()}`, 'err');
+        } else {
+          hlStart = bas;
+          hlEnd = bit;
+          JavaApp.consoleLog('console', `substring(${bas}, ${bit}) = [${s1.substring(bas, bit)}]`, 'out');
+        }
+      } else if (method === 'indexOf') {
+        const q = document.getElementById('idx-search').value;
+        const idx = s1.indexOf(q);
+        code = `public class StringLab {\n    public static void main(String[] args) {\n        String s1 = "${escJ(s1)}";\n        int pos = s1.indexOf("${escJ(q)}");\n        System.out.println("indexOf(\\"${escJ(q)}\\") = " + pos);\n    }\n}`;
+        JavaApp.consoleLog('console', `indexOf("${q}") = ${idx}`, idx >= 0 ? 'out' : 'warn');
+        if (idx >= 0 && q.length > 0) {
+          hlStart = idx;
+          hlEnd = idx + q.length;
+        } else if (idx === -1) {
+          JavaApp.consoleLog('console', '(Aranan metin bulunamadığında Java -1 döndürür.)', 'info');
+        }
+      } else if (method === 'replace') {
+        const oldStr = document.getElementById('rep-old').value;
+        const newStr = document.getElementById('rep-new').value;
+        const res = oldStr === '' ? s1 : s1.split(oldStr).join(newStr);
+        code = `public class StringLab {\n    public static void main(String[] args) {\n        String s1 = "${escJ(s1)}";\n        String sonuc = s1.replace("${escJ(oldStr)}", "${escJ(newStr)}");\n        System.out.println("Sonuç: [" + sonuc + "]");\n    }\n}`;
+        JavaApp.consoleLog('console', `Sonuç: [${res}]`, 'out');
+      } else if (method === 'equals') {
+        const useNew = document.getElementById('use-new-string').checked;
+        const s2Decl = useNew ? `new String("${escJ(s2)}")` : `"${escJ(s2)}"`;
+        const contentSame = s1 === s2;
+        const refSame = !useNew && contentSame;
+
+        code = `public class StringLab {\n    public static void main(String[] args) {\n        String s1 = "${escJ(s1)}";\n        String s2 = ${s2Decl};\n        System.out.println("s1 == s2       : " + (s1 == s2));\n        System.out.println("s1.equals(s2)  : " + s1.equals(s2));\n    }\n}`;
+        JavaApp.consoleLog('console', `s1 == s2       : ${refSame}`, refSame ? 'out' : 'warn');
+        JavaApp.consoleLog('console', `s1.equals(s2)  : ${contentSame}`, contentSame ? 'out' : 'warn');
+
+        document.getElementById('extra-visual').innerHTML = `
+          <div class="pool-compare">
+            <div class="mem-card">
+              <strong>s1 Referansı</strong><br>
+              Adres: <code>@0x10A0</code> (String Pool)<br>
+              İçerik: <code>"${JavaApp.escapeHtml(s1)}"</code>
+            </div>
+            <div class="mem-card">
+              <strong>s2 Referansı</strong><br>
+              Adres: <code>${refSame ? '@0x10A0 (Aynı Pool nesnesi)' : '@0x2F44 (Farklı nesne)'}</code><br>
+              İçerik: <code>"${JavaApp.escapeHtml(s2)}"</code>
+            </div>
+          </div>
+        `;
+      }
+
+      JavaApp.setCode('java-code', code);
+      renderChars(s1, hlStart, hlEnd);
+    }
+
+    ['s1-input', 's2-input', 'method-sel', 'sub-bas', 'sub-bit', 'idx-search', 'rep-old', 'rep-new', 'use-new-string'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+      document.getElementById(id).addEventListener('change', updateAndRun);
+    });
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+
+    document.getElementById('btn-eq-demo').addEventListener('click', () => {
+      document.getElementById('s1-input').value = 'Java';
+      document.getElementById('s2-input').value = 'Java';
+      document.getElementById('method-sel').value = 'equals';
+      document.getElementById('use-new-string').checked = true;
+      updateAndRun();
+    });
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '0_6', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki Java kodunun çıktısı nedir?',
+        code: 'String s = "Programlama";\nSystem.out.println(s.substring(0, 4));',
+        answer: ['Prog'],
+        placeholder: 'Örn: Prog',
+        explanation: 'substring(0, 4) 0, 1, 2, 3. indeksleri alır (4 hariçtir): P-r-o-g → "Prog".'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'String a = new String("Java");\nString b = new String("Java");\nSystem.out.println((a == b) + " " + a.equals(b));',
+        options: ['true true', 'false true', 'true false', 'false false'],
+        answer: 1,
+        explanation: 'new String(...) Heap bellekte iki farklı nesne oluşturur; bu yüzden == (adres) false, equals() (içerik) true döner.'
+      },
+      {
+        type: 'text',
+        question: '"Java".indexOf("z") çağrısı hangi tam sayıyı döndürür?',
+        answer: ['-1'],
+        placeholder: 'Örn: -1',
+        explanation: 'indexOf() aranan karakter veya alt metni bulamadığında -1 döndürür.'
+      },
+      {
+        type: 'mcq',
+        question: 's.toUpperCase(); satırından sonra orijinal s değişkeninin değeri değişir mi?',
+        options: [
+          'Evet, s büyük harfe dönüşür',
+          'Hayır, String immutable (değiştirilemez) olduğu için s değişmez; sonucu yeni bir değişkene atamak gerekir',
+          'Sadece tek kelimelerde değişir',
+          'Derleme hatası verir'
+        ],
+        answer: 1,
+        explanation: 'Java\'da String nesneleri immutable\'dır. Değişmiş hali kullanmak için s = s.toUpperCase(); yazılmalıdır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1.2 switch - case ve break</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .case-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .case-pill {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+      text-align: center;
+    }
+    .case-pill.entry {
+      border: 2px solid var(--success);
+      background: var(--success-soft);
+      color: #14532d;
+      font-weight: 700;
+    }
+    .case-pill.fallthrough {
+      border: 2px solid var(--warn);
+      background: var(--warn-soft);
+      color: #92400e;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🎛️ <code>switch - case</code>, <code>break</code> (Fall-Through) ve Java 14+ Ok (<code>-&gt;</code>) Sözdizimi</h2>
+      <ul class="summary-list">
+        <li>Klasik <code>switch</code> yapısında eşleşen <code>case</code> bloğundan sonra <code>break;</code> yazılmazsa akış alttaki <code>case</code> bloklarına sızar — buna <strong>fall-through</strong> denir!</li>
+        <li>Hiçbir <code>case</code> eşleşmezse <code>default</code> bloğu çalışır.</li>
+        <li><strong>Java 14+ Ok Sözdizimi (<code>case 1 -&gt; ...</code>):</strong> Her dal otomatik olarak yalnızca kendisini çalıştırır, <code>break;</code> yazmaya gerek yoktur ve fall-through riski ortadan kalkar.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 switch - case ve Fall-Through Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="day-num">Gün Numarası (1–7 veya geçersiz)</label>
+              <input type="number" id="day-num" min="0" max="9" value="3">
+            </div>
+            <div class="control-group">
+              <label for="syntax-mode">Sözdizimi Türü</label>
+              <select id="syntax-mode">
+                <option value="classic" selected>Klasik switch (case ... :)</option>
+                <option value="arrow">Java 14+ Modern switch (case ... -&gt;)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="break-wrap">
+            <label class="checkbox-row">
+              <input type="checkbox" id="use-break" checked>
+              <span>Her <code>case</code> sonunda <code>break;</code> kullan (kaldırırsan fall-through olur!)</span>
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-warn" id="btn-fallthrough">⚡ Fall-Through Etkisini Gör</button>
+            <button class="btn btn-secondary" id="btn-modern">✨ Java 14+ Ok Sözdizimi</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">🚦 Tetiklenen case Blokları</div>
+            <div class="case-flow" id="case-flow"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>SwitchLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="exec-count">Çalışan blok: 0</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('1_2', '1.2 switch - case ve break');
+
+    const DAYS = [
+      { k: 1, name: 'Pazartesi' },
+      { k: 2, name: 'Salı' },
+      { k: 3, name: 'Çarşamba' },
+      { k: 4, name: 'Perşembe' },
+      { k: 5, name: 'Cuma' },
+      { k: 6, name: 'Cumartesi' },
+      { k: 7, name: 'Pazar' }
+    ];
+
+    function updateAndRun() {
+      const gun = parseInt(document.getElementById('day-num').value, 10);
+      const mode = document.getElementById('syntax-mode').value;
+      const useBreak = document.getElementById('use-break').checked;
+      document.getElementById('break-wrap').style.display = mode === 'classic' ? 'block' : 'none';
+
+      let code = '';
+      if (mode === 'classic') {
+        const cases = DAYS.map(d =>
+          `            case ${d.k}:\n                System.out.println("${d.name}");${useBreak ? '\n                break;' : ''}`
+        ).join('\n');
+        code = `public class SwitchLab {
+    public static void main(String[] args) {
+        int gun = ${gun};
+
+        switch (gun) {
+${cases}
+            default:
+                System.out.println("Geçersiz gün!");
+        }
+    }
+}`;
+      } else {
+        const cases = DAYS.map(d => `            case ${d.k} -> System.out.println("${d.name}");`).join('\n');
+        code = `public class SwitchLab {
+    public static void main(String[] args) {
+        int gun = ${gun};
+
+        // Java 14+ Ok (->) Sözdizimi: break gerekmez, fall-through olmaz!
+        switch (gun) {
+${cases}
+            default -> System.out.println("Geçersiz gün!");
+        }
+    }
+}`;
+      }
+
+      JavaApp.setCode('java-code', code);
+      JavaApp.consoleClear('console');
+
+      const executed = [];
+      let entryIdx = DAYS.findIndex(d => d.k === gun);
+
+      if (mode === 'arrow' || useBreak) {
+        if (entryIdx >= 0) {
+          executed.push({ idx: entryIdx, text: DAYS[entryIdx].name, kind: 'entry' });
+        } else {
+          executed.push({ idx: 7, text: 'Geçersiz gün!', kind: 'entry' });
+        }
+      } else {
+        // Classic without break: fall-through!
+        if (entryIdx >= 0) {
+          for (let i = entryIdx; i < DAYS.length; i++) {
+            executed.push({ idx: i, text: DAYS[i].name, kind: i === entryIdx ? 'entry' : 'fallthrough' });
+          }
+          executed.push({ idx: 7, text: 'Geçersiz gün!', kind: 'fallthrough' });
+        } else {
+          executed.push({ idx: 7, text: 'Geçersiz gün!', kind: 'entry' });
+        }
+      }
+
+      executed.forEach(item => {
+        JavaApp.consoleLog('console', item.text, item.kind === 'fallthrough' ? 'warn' : 'out');
+      });
+
+      if (mode === 'classic' && !useBreak && executed.length > 1) {
+        JavaApp.consoleLog('console', `⚠️ break olmadığı için ${executed.length - 1} alt blok da fall-through ile çalıştı!`, 'info');
+      }
+
+      document.getElementById('exec-count').textContent = `Çalışan blok: ${executed.length}`;
+
+      const allSlots = [...DAYS.map((d, i) => ({ idx: i, label: `case ${d.k}: ${d.name}` })), { idx: 7, label: 'default' }];
+      const execMap = new Map(executed.map(e => [e.idx, e.kind]));
+      document.getElementById('case-flow').innerHTML = allSlots.map(s => {
+        const k = execMap.get(s.idx) || '';
+        const tag = k === 'entry' ? ' ✅' : k === 'fallthrough' ? ' ⚡' : '';
+        return `<div class="case-pill ${k}">${JavaApp.escapeHtml(s.label)}${tag}</div>`;
+      }).join('');
+    }
+
+    ['day-num', 'syntax-mode', 'use-break'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+      document.getElementById(id).addEventListener('change', updateAndRun);
+    });
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+
+    document.getElementById('btn-fallthrough').addEventListener('click', () => {
+      document.getElementById('day-num').value = 5;
+      document.getElementById('syntax-mode').value = 'classic';
+      document.getElementById('use-break').checked = false;
+      updateAndRun();
+    });
+
+    document.getElementById('btn-modern').addEventListener('click', () => {
+      document.getElementById('day-num').value = 5;
+      document.getElementById('syntax-mode').value = 'arrow';
+      updateAndRun();
+    });
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '1_2', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodda break unutulduğu için konsola ne yazdırılır? (Bitişik yazın)',
+        code: 'int x = 2;\nswitch (x) {\n    case 1: System.out.print("A");\n    case 2: System.out.print("B");\n    case 3: System.out.print("C"); break;\n    default: System.out.print("D");\n}',
+        answer: ['BC'],
+        placeholder: 'Örn: BC',
+        explanation: 'case 2 eşleşir ve "B" yazdırır; break olmadığı için case 3\'e sızar (fall-through) ve "C" yazdırıp break ile çıkar.'
+      },
+      {
+        type: 'mcq',
+        question: 'Java 14+ ok sözdiziminde (case 1 -> ...) break yazılmaması neye yol açar?',
+        options: [
+          'Fall-through oluşur',
+          'Derleme hatası verir',
+          'Hiçbir sorun olmaz; ok sözdiziminde fall-through yoktur ve break gerekmez',
+          'default bloğu her zaman çalışır'
+        ],
+        answer: 2,
+        explanation: 'Modern switch ok (->) sözdizimi yalnızca eşleşen dalı yürütür, fall-through yapmaz.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki veri tiplerinden hangisi Java switch ifadesinde KULLANILAMAZ?',
+        options: ['int', 'String', 'char', 'double'],
+        answer: 3,
+        explanation: 'switch ifadesi byte, short, int, char, String ve enum tiplerini destekler; float, double ve boolean desteklenmez.'
+      },
+      {
+        type: 'mcq',
+        question: 'switch yapısında hiçbir case değeri eşleşmezse hangi blok çalışır?',
+        options: ['else', 'finally', 'default', 'catch'],
+        answer: 2,
+        explanation: 'Hiçbir case eşleşmediğinde (eğer tanımlıysa) default bloğu çalışır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

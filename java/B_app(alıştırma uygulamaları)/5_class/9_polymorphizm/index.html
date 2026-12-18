@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.9 Çok Biçimlilik (Polymorphism)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .dispatch-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .dispatch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Çok Biçimlilik (Polymorphism &amp; Dynamic Dispatch)</h2>
+      <ul class="summary-list">
+        <li><strong>Upcasting:</strong> Üst sınıf referansı (<code>Sekil s</code>), alt sınıf nesnesini (<code>new Daire(5)</code>) tutabilir.</li>
+        <li><strong>Dynamic Method Dispatch (Geç Bağlama):</strong> <code>s.alanHesapla()</code> çağrıldığında hangi metodun çalışacağına derleme zamanında değil, <strong>çalışma zamanında (runtime)</strong> Heap'teki gerçek nesne tipine göre karar verilir.</li>
+        <li><strong>Polimorfik Diziler:</strong> <code>Sekil[] sekiller</code> dizisinde Daire, Dikdörtgen ve Üçgen nesnelerini bir arada tutup tek bir <code>for (Sekil s : sekiller)</code> döngüsüyle işleyebiliriz.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 <code>Sekil[]</code> Dynamic Dispatch Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="shape-type">Diziye Eklenecek Şekil Tipi</label>
+            <select id="shape-type">
+              <option value="Daire">Daire (yarıçap r)</option>
+              <option value="Dikdortgen">Dikdörtgen (genişlik × yükseklik)</option>
+              <option value="Ucgen">Üçgen (taban × yükseklik / 2)</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="inp-a" id="lbl-a">Yarıçap (r)</label>
+              <input type="number" id="inp-a" min="1" max="50" value="4">
+            </div>
+            <div class="control-group" id="grp-b" style="display:none;">
+              <label for="inp-b" id="lbl-b">Yükseklik (h)</label>
+              <input type="number" id="inp-b" min="1" max="50" value="6">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-success" id="btn-add">➕ Sekil[] Dizisine Ekle</button>
+            <button class="btn btn-primary" id="run-btn">▶ Çok Biçimli Döngüyü Çalıştır</button>
+            <button class="btn btn-secondary" id="btn-reset">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Çalışma Zamanı Yönlendirme (Runtime Dynamic Dispatch)</div>
+            <div class="dispatch-list" id="dispatch-list"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Main.java</span>
+            <span class="badge">Polymorphism</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">Çalıştırıldı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_9', '5.9 Çok Biçimlilik (Polymorphism)');
+
+    const defaultShapes = () => [
+      { type: 'Daire', a: 5, b: 0 },
+      { type: 'Dikdortgen', a: 4, b: 6 },
+      { type: 'Ucgen', a: 8, b: 5 }
+    ];
+
+    let shapes = defaultShapes();
+    const elType = document.getElementById('shape-type');
+    const elA = document.getElementById('inp-a');
+    const elB = document.getElementById('inp-b');
+    const lblA = document.getElementById('lbl-a');
+    const lblB = document.getElementById('lbl-b');
+    const grpB = document.getElementById('grp-b');
+
+    function syncForm() {
+      const t = elType.value;
+      if (t === 'Daire') {
+        lblA.textContent = 'Yarıçap (r)';
+        grpB.style.display = 'none';
+      } else if (t === 'Dikdortgen') {
+        lblA.textContent = 'Genişlik (w)';
+        lblB.textContent = 'Yükseklik (h)';
+        grpB.style.display = 'block';
+      } else {
+        lblA.textContent = 'Taban (t)';
+        lblB.textContent = 'Yükseklik (h)';
+        grpB.style.display = 'block';
+      }
+    }
+
+    function calcArea(s) {
+      if (s.type === 'Daire') return Math.PI * s.a * s.a;
+      if (s.type === 'Dikdortgen') return s.a * s.b;
+      return (s.a * s.b) / 2.0;
+    }
+
+    function ctorCall(s) {
+      return s.type === 'Daire' ? `new Daire(${s.a})` : `new ${s.type}(${s.a}, ${s.b})`;
+    }
+
+    function buildCode() {
+      const arrItems = shapes.map(s => `            ${ctorCall(s)}`).join(',\n');
+      return [
+        'class Sekil {',
+        '    double alanHesapla() { return 0; }',
+        '    String ad() { return "Sekil"; }',
+        '}',
+        '',
+        'class Daire extends Sekil {',
+        '    double r;',
+        '    Daire(double r) { this.r = r; }',
+        '    @Override double alanHesapla() { return Math.PI * r * r; }',
+        '    @Override String ad() { return "Daire(r=" + r + ")"; }',
+        '}',
+        '',
+        'class Dikdortgen extends Sekil {',
+        '    double w, h;',
+        '    Dikdortgen(double w, double h) { this.w = w; this.h = h; }',
+        '    @Override double alanHesapla() { return w * h; }',
+        '    @Override String ad() { return "Dikdortgen(" + w + "x" + h + ")"; }',
+        '}',
+        '',
+        'class Ucgen extends Sekil {',
+        '    double t, h;',
+        '    Ucgen(double t, double h) { this.t = t; this.h = h; }',
+        '    @Override double alanHesapla() { return (t * h) / 2.0; }',
+        '    @Override String ad() { return "Ucgen(t=" + t + ", h=" + h + ")"; }',
+        '}',
+        '',
+        'public class Main {',
+        '    public static void main(String[] args) {',
+        '        Sekil[] sekiller = {',
+        arrItems,
+        '        };',
+        '',
+        '        double toplamAlan = 0;',
+        '        for (Sekil s : sekiller) {',
+        '            double a = s.alanHesapla(); // Dynamic Dispatch!',
+        '            toplamAlan += a;',
+        '            System.out.printf("%s -> Alan: %.2f%n", s.ad(), a);',
+        '        }',
+        '        System.out.printf("Toplam Alan: %.2f%n", toplamAlan);',
+        '    }',
+        '}'
+      ].join('\n');
+    }
+
+    function runSim() {
+      JavaApp.consoleClear('console');
+      const listEl = document.getElementById('dispatch-list');
+      let total = 0;
+
+      listEl.innerHTML = shapes.map((s, i) => {
+        const area = calcArea(s);
+        total += area;
+        const label = s.type === 'Daire'
+          ? `Daire(r=${s.a})`
+          : s.type === 'Dikdortgen'
+            ? `Dikdortgen(${s.a}x${s.b})`
+            : `Ucgen(t=${s.a}, h=${s.b})`;
+        JavaApp.consoleLog('console', `${label} -> Alan: ${area.toFixed(2)}`, 'out');
+        return `
+          <div class="dispatch-row">
+            <span><strong>sekiller[${i}]</strong> (Ref: Sekil) ➔ Heap: <strong>${s.type}</strong></span>
+            <span class="badge badge-success">${s.type}.alanHesapla() = ${area.toFixed(2)}</span>
+          </div>
+        `;
+      }).join('');
+
+      JavaApp.consoleLog('console', `Toplam Alan: ${total.toFixed(2)}`, 'info');
+    }
+
+    function updateAll() {
+      syncForm();
+      JavaApp.setCode('java-code', buildCode());
+      runSim();
+    }
+
+    elType.addEventListener('change', syncForm);
+    document.getElementById('btn-add').addEventListener('click', () => {
+      if (shapes.length >= 6) {
+        JavaApp.consoleLog('console', 'Uyarı: En fazla 6 şekil eklenebilir.', 'warn');
+        return;
+      }
+      const type = elType.value;
+      const a = Math.max(1, parseFloat(elA.value) || 3);
+      const b = Math.max(1, parseFloat(elB.value) || 4);
+      shapes.push({ type, a, b });
+      updateAll();
+    });
+    document.getElementById('run-btn').addEventListener('click', updateAll);
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      shapes = defaultShapes();
+      updateAll();
+    });
+
+    updateAll();
+
+    JavaApp.initQuiz('quiz-root', '5_9', [
+      {
+        type: 'mcq',
+        question: 'Sekil s = new Daire(3); satırından sonra s.alanHesapla() çağrıldığında hangi sınıfın alanHesapla() metodu çalışır?',
+        options: [
+          'Referans tipi Sekil olduğu için Sekil.alanHesapla()',
+          'Heap\'teki gerçek nesne Daire olduğu için Daire.alanHesapla()',
+          'Derleme hatası oluşur',
+          'Her ikisi birden çalışır'
+        ],
+        answer: 1,
+        explanation: 'Dynamic Dispatch sayesinde override edilmiş metotlarda çalışma zamanında gerçek nesne tipinin (Daire) metodu çağrılır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Sekil s = new Daire(5); ifadesinde alt sınıf nesnesinin üst sınıf referansına atanmasına ne ad verilir?',
+        options: ['Downcasting', 'Upcasting', 'Autoboxing', 'Overloading'],
+        answer: 1,
+        explanation: 'Alt sınıf nesnesini üst sınıf referansına atamak otomatik ve güvenli olan Upcasting işlemidir.'
+      },
+      {
+        type: 'text',
+        question: 'Bir alt sınıfta üst sınıf metodunu geçersiz kıldığımızı derleyiciye bildiren anotasyon nedir?',
+        answer: ['@Override', 'override'],
+        placeholder: 'Örn: @Deprecated',
+        explanation: '@Override anotasyonu metodun üst sınıftaki imzayla birebir eşleştiğini derleme zamanında doğrular.'
+      },
+      {
+        type: 'mcq',
+        question: 'Polimorfizmin (Sekil[] dizisinde farklı alt sınıfları tutmanın) en büyük mimari avantajı nedir?',
+        options: [
+          'Yeni bir şekil (örn. Yamuk) eklendiğinde mevcut döngü kodunu değiştirmeden çalışabilmesi (Açık-Kapalı Prensibi)',
+          'Programın hiç RAM kullanmaması',
+          'private alanların public olması',
+          'Kurucu metotların iptal edilmesi'
+        ],
+        answer: 0,
+        explanation: 'Çok biçimlilik sayesinde yeni alt sınıflar eklense bile üst sınıf referansı üzerinden çalışan mevcut kod değişmeden çalışır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0.5 Operatörler ve İşlem Önceliği</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .sc-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      margin-top: 6px;
+    }
+    .sc-skipped { background: var(--success-soft); color: #166534; }
+    .sc-eval { background: var(--warn-soft); color: #92400e; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>➗ Java Operatörleri: Aritmetik, <code>++a</code> vs <code>a++</code> ve Kısa Devre</h2>
+      <ul class="summary-list">
+        <li><strong>Tam Sayı Bölmesi:</strong> İki <code>int</code> bölünürse ondalık kısım atılır (<code>7 / 2 == 3</code>). Ondalıklı sonuç için en az bir taraf <code>double</code> olmalıdır (<code>7.0 / 2 == 3.5</code>).</li>
+        <li><strong>Mod (<code>%</code>):</strong> Bölmeden kalanı verir (<code>7 % 2 == 1</code>).</li>
+        <li><strong>Prefix (<code>++a</code>) vs Postfix (<code>a++</code>):</strong> <code>++a</code> önce artırır sonra yeni değeri kullanır; <code>a++</code> önce eski değeri kullanır sonra artırır.</li>
+        <li><strong>Kısa Devre (Short-Circuit):</strong> <code>A && B</code> ifadesinde <code>A</code> yanlışsa (<code>false</code>) <code>B</code> hiç değerlendirilmez! <code>A || B</code> ifadesinde <code>A</code> doğruysa (<code>true</code>) <code>B</code> değerlendirilmez.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Operatör Deney Laboratuvarı</h2>
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="arith">1. Aritmetik (int vs double)</button>
+        <button class="tab-btn" data-tab="inc">2. ++a vs a++ Farkı</button>
+        <button class="tab-btn" data-tab="sc">3. Kısa Devre (&& ve ||)</button>
+      </div>
+
+      <div class="lab-grid">
+        <div>
+          <!-- Tab 1 -->
+          <div id="panel-arith">
+            <div class="control-row">
+              <div class="control-group">
+                <label for="num-type">Veri Tipi</label>
+                <select id="num-type">
+                  <option value="int" selected>int (Tam sayı)</option>
+                  <option value="double">double (Ondalıklı)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="op-sel">Operatör</label>
+                <select id="op-sel">
+                  <option value="+">+ (Toplama)</option>
+                  <option value="-">- (Çıkarma)</option>
+                  <option value="*">* (Çarpma)</option>
+                  <option value="/" selected>/ (Bölme)</option>
+                  <option value="%">% (Mod / Kalan)</option>
+                </select>
+              </div>
+            </div>
+            <div class="control-row">
+              <div class="control-group">
+                <label for="val-a">a Değeri</label>
+                <input type="number" id="val-a" step="any" value="7">
+              </div>
+              <div class="control-group">
+                <label for="val-b">b Değeri</label>
+                <input type="number" id="val-b" step="any" value="2">
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2 -->
+          <div id="panel-inc" style="display:none;">
+            <div class="control-row">
+              <div class="control-group">
+                <label for="inc-start">Başlangıç a Değeri</label>
+                <input type="number" id="inc-start" value="5">
+              </div>
+              <div class="control-group">
+                <label for="inc-kind">Kullanım Şekli</label>
+                <select id="inc-kind">
+                  <option value="post">Postfix: int b = a++;</option>
+                  <option value="pre">Prefix: int b = ++a;</option>
+                  <option value="both" selected>İkisini Yan Yana Karşılaştır</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 3 -->
+          <div id="panel-sc" style="display:none;">
+            <div class="control-row">
+              <div class="control-group">
+                <label for="sc-op">Mantıksal Operatör</label>
+                <select id="sc-op">
+                  <option value="&&" selected>&& (VE - Short-Circuit)</option>
+                  <option value="||">|| (VEYA - Short-Circuit)</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="sc-x">x Değeri (koşul: x != 0)</label>
+                <input type="number" id="sc-x" value="0">
+              </div>
+            </div>
+            <p style="font-size:0.86rem; color:var(--muted); margin-top:4px;">
+              İfade: <code>(x != 0) && (10 / x > 2)</code> veya <code>(x == 0) || (10 / x > 2)</code>. <code>x = 0</code> iken kısa devre sayesinde <code>10 / 0</code> hatasından nasıl kaçınıldığını gözlemleyin!
+            </p>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">🔎 Adım Adım Analiz</div>
+            <div id="analysis-box" style="font-size:0.88rem;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>OperatorLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span>JVM Simülasyonu</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('0_5', '0.5 Operatörler ve İşlem Önceliği');
+
+    let activeTab = 'arith';
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('panel-arith').style.display = activeTab === 'arith' ? 'block' : 'none';
+        document.getElementById('panel-inc').style.display = activeTab === 'inc' ? 'block' : 'none';
+        document.getElementById('panel-sc').style.display = activeTab === 'sc' ? 'block' : 'none';
+        updateAndRun();
+      });
+    });
+
+    function fmtDouble(n) {
+      if (!Number.isFinite(n)) return String(n);
+      return Number.isInteger(n) ? n.toFixed(1) : String(Number(n.toFixed(6)));
+    }
+
+    function updateAndRun() {
+      JavaApp.consoleClear('console');
+      const analysis = document.getElementById('analysis-box');
+
+      if (activeTab === 'arith') {
+        const type = document.getElementById('num-type').value;
+        const op = document.getElementById('op-sel').value;
+        let a = parseFloat(document.getElementById('val-a').value);
+        let b = parseFloat(document.getElementById('val-b').value);
+        if (Number.isNaN(a)) a = 0;
+        if (Number.isNaN(b)) b = 0;
+        if (type === 'int') { a = Math.trunc(a); b = Math.trunc(b); }
+
+        const aCode = type === 'double' && Number.isInteger(a) ? a.toFixed(1) : String(a);
+        const bCode = type === 'double' && Number.isInteger(b) ? b.toFixed(1) : String(b);
+
+        const code = `public class OperatorLab {
+    public static void main(String[] args) {
+        ${type} a = ${aCode};
+        ${type} b = ${bCode};
+        ${type} sonuc = a ${op} b;
+        System.out.println("sonuc = " + sonuc);
+    }
+}`;
+        JavaApp.setCode('java-code', code);
+
+        if (type === 'int' && (op === '/' || op === '%') && b === 0) {
+          JavaApp.consoleLog('console', 'Exception in thread "main" java.lang.ArithmeticException: / by zero', 'err');
+          analysis.innerHTML = '❌ <strong>int</strong> tipinde 0\'a bölme/mod işlemi çalışma zamanı hatası (<code>ArithmeticException</code>) fırlatır.';
+          return;
+        }
+
+        let res;
+        if (op === '+') res = a + b;
+        else if (op === '-') res = a - b;
+        else if (op === '*') res = a * b;
+        else if (op === '/') res = type === 'int' ? Math.trunc(a / b) : (a / b);
+        else if (op === '%') res = a % b;
+
+        const outStr = type === 'double' ? fmtDouble(res) : String(res);
+        JavaApp.consoleLog('console', `sonuc = ${outStr}`, 'out');
+
+        if (type === 'int' && op === '/') {
+          analysis.innerHTML = `💡 <code>int / int</code> bölmesinde ondalık kısım atılır: gerçek bölüm <code>${(a / b).toFixed(2)}</code> iken Java sonucu <strong>${outStr}</strong> olur. Ondalıklı sonuç için <code>double</code> seçin.`;
+        } else if (op === '%') {
+          analysis.innerHTML = `💡 Mod operatörü (<code>%</code>) bölmeden kalanı verir: <code>${a} % ${b} = ${outStr}</code>.`;
+        } else {
+          analysis.innerHTML = `✅ <code>${type}</code> tipinde <code>${aCode} ${op} ${bCode}</code> işlemi <strong>${outStr}</strong> sonucunu üretti.`;
+        }
+      } else if (activeTab === 'inc') {
+        const start = parseInt(document.getElementById('inc-start').value, 10) || 0;
+        const kind = document.getElementById('inc-kind').value;
+
+        let code = '';
+        if (kind === 'post') {
+          code = `public class OperatorLab {
+    public static void main(String[] args) {
+        int a = ${start};
+        int b = a++; // Önce b'ye ${start} atanır, sonra a ${start + 1} olur
+        System.out.println("b = " + b + ", a = " + a);
+    }
+}`;
+          JavaApp.setCode('java-code', code);
+          JavaApp.consoleLog('console', `b = ${start}, a = ${start + 1}`, 'out');
+          analysis.innerHTML = `1) <code>b</code> değişkenine <code>a</code>'nın eski değeri (<strong>${start}</strong>) atanır.<br>2) Ardından <code>a</code> 1 artırılarak <strong>${start + 1}</strong> olur.`;
+        } else if (kind === 'pre') {
+          code = `public class OperatorLab {
+    public static void main(String[] args) {
+        int a = ${start};
+        int b = ++a; // Önce a ${start + 1} olur, sonra b'ye ${start + 1} atanır
+        System.out.println("b = " + b + ", a = " + a);
+    }
+}`;
+          JavaApp.setCode('java-code', code);
+          JavaApp.consoleLog('console', `b = ${start + 1}, a = ${start + 1}`, 'out');
+          analysis.innerHTML = `1) Önce <code>a</code> 1 artırılarak <strong>${start + 1}</strong> olur.<br>2) Sonra bu yeni değer (<strong>${start + 1}</strong>) <code>b</code>'ye atanır.`;
+        } else {
+          code = `public class OperatorLab {
+    public static void main(String[] args) {
+        int x = ${start};
+        int post = x++;
+        System.out.println("Postfix -> post = " + post + ", x = " + x);
+
+        int y = ${start};
+        int pre = ++y;
+        System.out.println("Prefix  -> pre  = " + pre + ", y = " + y);
+    }
+}`;
+          JavaApp.setCode('java-code', code);
+          JavaApp.consoleLog('console', `Postfix -> post = ${start}, x = ${start + 1}`, 'out');
+          JavaApp.consoleLog('console', `Prefix  -> pre  = ${start + 1}, y = ${start + 1}`, 'out');
+          analysis.innerHTML = `⚖️ İki durumda da <code>x</code> ve <code>y</code> sonunda <strong>${start + 1}</strong> olur; fark atanan değerdedir: <code>post = ${start}</code>, <code>pre = ${start + 1}</code>.`;
+        }
+      } else {
+        const op = document.getElementById('sc-op').value;
+        const x = parseInt(document.getElementById('sc-x').value, 10) || 0;
+
+        if (op === '&&') {
+          const left = x !== 0;
+          const code = `public class OperatorLab {
+    public static void main(String[] args) {
+        int x = ${x};
+        boolean sonuc = (x != 0) && (10 / x > 2);
+        System.out.println("sonuc = " + sonuc);
+    }
+}`;
+          JavaApp.setCode('java-code', code);
+          if (!left) {
+            JavaApp.consoleLog('console', 'sonuc = false', 'out');
+            JavaApp.consoleLog('console', '(Sağ taraf "10 / x > 2" kısa devre nedeniyle HİÇ çalışmadı!)', 'info');
+            analysis.innerHTML = `<span class="sc-badge sc-skipped">⚡ KISA DEVRE ÇALIŞTI</span><br>Sol taraf <code>(0 != 0)</code> <strong>false</strong> olduğu için Java sağ taraftaki <code>10 / 0</code> işlemini hiç çalıştırmadı ve hata oluşmadı!`;
+          } else {
+            const right = Math.trunc(10 / x) > 2;
+            JavaApp.consoleLog('console', `sonuc = ${right}`, 'out');
+            analysis.innerHTML = `<span class="sc-badge sc-eval">🔎 İKİ TARAF DA DEĞERLENDİRİLDİ</span><br>Sol taraf <code>(${x} != 0)</code> <strong>true</strong> olduğu için sağ taraf çalıştı: <code>10 / ${x} = ${Math.trunc(10 / x)}</code> &gt; 2 → <strong>${right}</strong>.`;
+          }
+        } else {
+          const left = x === 0;
+          const code = `public class OperatorLab {
+    public static void main(String[] args) {
+        int x = ${x};
+        boolean sonuc = (x == 0) || (10 / x > 2);
+        System.out.println("sonuc = " + sonuc);
+    }
+}`;
+          JavaApp.setCode('java-code', code);
+          if (left) {
+            JavaApp.consoleLog('console', 'sonuc = true', 'out');
+            JavaApp.consoleLog('console', '(Sağ taraf "10 / x > 2" kısa devre nedeniyle HİÇ çalışmadı!)', 'info');
+            analysis.innerHTML = `<span class="sc-badge sc-skipped">⚡ KISA DEVRE ÇALIŞTI</span><br>Sol taraf <code>(0 == 0)</code> <strong>true</strong> olduğu için <code>||</code> sonucu kesinleşti ve sağ taraf çalıştırılmadı!`;
+          } else {
+            const right = Math.trunc(10 / x) > 2;
+            JavaApp.consoleLog('console', `sonuc = ${right}`, 'out');
+            analysis.innerHTML = `<span class="sc-badge sc-eval">🔎 İKİ TARAF DA DEĞERLENDİRİLDİ</span><br>Sol taraf <code>(${x} == 0)</code> <strong>false</strong> olduğu için sağ taraf çalıştı: <code>10 / ${x} = ${Math.trunc(10 / x)}</code> &gt; 2 → <strong>${right}</strong>.`;
+          }
+        }
+      }
+    }
+
+    ['num-type', 'op-sel', 'val-a', 'val-b', 'inc-start', 'inc-kind', 'sc-op', 'sc-x'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+      document.getElementById(id).addEventListener('change', updateAndRun);
+    });
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '0_5', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki Java kodunun çıktısı nedir?',
+        code: 'int sonuc = 9 / 2;\nSystem.out.println(sonuc);',
+        answer: ['4'],
+        placeholder: 'Tam sayı yazın...',
+        explanation: 'Her iki operand da int olduğu için tam sayı bölmesi yapılır ve ondalık kısım atılır: 9 / 2 = 4.'
+      },
+      {
+        type: 'text',
+        question: 'Kod çalıştıktan sonra b ve a değerleri sırasıyla ne olur? (Örn: 5 6)',
+        code: 'int a = 5;\nint b = a++;\nSystem.out.println(b + " " + a);',
+        answer: ['5 6'],
+        placeholder: 'Örn: 5 6',
+        explanation: 'a++ postfix artırımıdır: önce a\'nın mevcut değeri (5) b\'ye atanır, ardından a 6 olur.'
+      },
+      {
+        type: 'mcq',
+        question: '17 % 5 işleminin sonucu kaçtır?',
+        options: ['3', '2', '3.4', '1'],
+        answer: 1,
+        explanation: '17 sayısı 5\'e bölündüğünde bölüm 3, kalan (mod) 2\'dir.'
+      },
+      {
+        type: 'mcq',
+        question: 'int x = 0; iken (x != 0) && (10 / x > 1) ifadesi çalıştırılırsa ne olur?',
+        options: [
+          'ArithmeticException hatası verir',
+          'false döner, hata vermez (kısa devre)',
+          'true döner',
+          'Derleme hatası verir'
+        ],
+        answer: 1,
+        explanation: '&& operatörü kısa devre (short-circuit) yapar: sol taraf false olduğu için sağdaki 10 / x hiç değerlendirilmez.'
+      }
+    ]);
+  </script>
+</body>
+</html>

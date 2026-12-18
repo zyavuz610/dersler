@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2.4 - Dizi Sıralama ve Arama Algoritmaları</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: Sıralama ve Arama Algoritmaları</h2>
+      <ul class="summary-list">
+        <li><strong>Bubble Sort (Kabarcık Sıralama):</strong> Komşu elemanları karşılaştırıp yer değiştirir. En büyük eleman her turda sona "yüzer". Zaman karmaşıklığı: <code>O(n²)</code>.</li>
+        <li><strong>Selection Sort (Seçmeli Sıralama):</strong> Kalan kısımdaki en küçük elemanı bulup sıradaki konuma yerleştirir. Zaman karmaşıklığı: <code>O(n²)</code>.</li>
+        <li><strong>Linear Search (Doğrusal Arama):</strong> Elemanları baştan sona tek tek kontrol eder. Sırasız dizilerde de çalışır: <code>O(n)</code>.</li>
+        <li><strong>Binary Search (İkili Arama):</strong> Diziyi her adımda ortadan ikiye böler (<code>O(log n)</code>), ancak <strong>dizi mutlaka sıralı olmalıdır!</strong> Sırasız dizide yanlış sonuç üretir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Adım Adım Algoritma Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="arr-input">Dizi Elemanları (virgülle ayrılmış tam sayılar)</label>
+            <input type="text" id="arr-input" value="34, 12, 55, 8, 21, 40">
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="algo-select">Algoritma Seçimi</label>
+              <select id="algo-select">
+                <option value="bubble">Bubble Sort (Kabarcık Sıralama)</option>
+                <option value="selection">Selection Sort (Seçmeli Sıralama)</option>
+                <option value="linear">Linear Search (Doğrusal Arama)</option>
+                <option value="binary">Binary Search (İkili Arama)</option>
+              </select>
+            </div>
+            <div class="control-group" id="target-group" style="display:none;">
+              <label for="target-input">Aranan Değer (<code>hedef</code>)</label>
+              <input type="number" id="target-input" value="21">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır / Sıfırla</button>
+            <button class="btn btn-secondary" id="sort-helper-btn" style="display:none;">📊 Diziyi Sırala</button>
+            <button class="btn btn-secondary" id="rand-btn">🎲 Rastgele</button>
+          </div>
+
+          <div id="unsorted-warning" style="margin-top:12px;display:none;">
+            <span class="badge badge-danger">⚠️ UYARI: Dizi sıralı değil! Binary Search yalnızca sıralı dizilerde doğru çalışır. Önce "Diziyi Sırala" butonuna basabilir veya sırasızken nasıl yanıldığını görebilirsiniz.</span>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="step-label">Adım 0 / 0</div>
+            <div class="array-cells" id="array-visual"></div>
+            <div id="step-desc" style="margin-top:10px;font-size:0.9rem;color:var(--muted);"></div>
+            <div class="btn-row">
+              <button class="btn btn-secondary" id="first-btn">⏮ Başa</button>
+              <button class="btn btn-secondary" id="prev-btn">◀ Önceki</button>
+              <button class="btn btn-primary" id="next-btn">▶ Sonraki</button>
+              <button class="btn btn-secondary" id="last-btn">⏭ Sona</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span id="code-filename">BubbleSort.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="status-badge" class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;overflow-x:auto;">
+        <h3>📋 Adım İzleme Tablosu (Trace Table)</h3>
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Adım</th>
+              <th>İşlem / Karşılaştırma</th>
+              <th>Dizi / Aralık Durumu</th>
+            </tr>
+          </thead>
+          <tbody id="trace-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('2_4', '2.4 - Dizi Sıralama ve Arama Algoritmaları');
+
+    const arrInput = document.getElementById('arr-input');
+    const algoSelect = document.getElementById('algo-select');
+    const targetGroup = document.getElementById('target-group');
+    const targetInput = document.getElementById('target-input');
+    const sortHelperBtn = document.getElementById('sort-helper-btn');
+    const unsortedWarning = document.getElementById('unsorted-warning');
+    const stepLabel = document.getElementById('step-label');
+    const stepDesc = document.getElementById('step-desc');
+    const arrayVisual = document.getElementById('array-visual');
+    const traceBody = document.getElementById('trace-body');
+    const codeFilename = document.getElementById('code-filename');
+    const statusBadge = document.getElementById('status-badge');
+
+    let steps = [];
+    let currentStep = 0;
+
+    function parseArray() {
+      const nums = arrInput.value.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+      return nums.length > 0 ? nums.slice(0, 12) : [34, 12, 55, 8, 21];
+    }
+
+    function isSorted(arr) {
+      for (let i = 1; i < arr.length; i++) {
+        if (arr[i] < arr[i - 1]) return false;
+      }
+      return true;
+    }
+
+    function buildJavaCode(nums, algo, target) {
+      const lit = nums.join(', ');
+      if (algo === 'bubble') {
+        codeFilename.textContent = 'BubbleSort.java';
+        return `import java.util.Arrays;
+
+public class BubbleSort {
+    public static void main(String[] args) {
+        int[] d = { ${lit} };
+        for (int i = 0; i < d.length - 1; i++) {
+            for (int j = 0; j < d.length - 1 - i; j++) {
+                if (d[j] > d[j + 1]) {
+                    int temp = d[j];
+                    d[j] = d[j + 1];
+                    d[j + 1] = temp;
+                }
+            }
+        }
+        System.out.println("Sirali: " + Arrays.toString(d));
+    }
+}`;
+      }
+      if (algo === 'selection') {
+        codeFilename.textContent = 'SelectionSort.java';
+        return `import java.util.Arrays;
+
+public class SelectionSort {
+    public static void main(String[] args) {
+        int[] d = { ${lit} };
+        for (int i = 0; i < d.length - 1; i++) {
+            int minIdx = i;
+            for (int j = i + 1; j < d.length; j++) {
+                if (d[j] < d[minIdx]) minIdx = j;
+            }
+            int temp = d[i];
+            d[i] = d[minIdx];
+            d[minIdx] = temp;
+        }
+        System.out.println("Sirali: " + Arrays.toString(d));
+    }
+}`;
+      }
+      if (algo === 'linear') {
+        codeFilename.textContent = 'LinearSearch.java';
+        return `public class LinearSearch {
+    public static void main(String[] args) {
+        int[] d = { ${lit} };
+        int hedef = ${target};
+        int bulunanIdx = -1;
+        for (int i = 0; i < d.length; i++) {
+            if (d[i] == hedef) {
+                bulunanIdx = i;
+                break;
+            }
+        }
+        System.out.println("Sonuc indeks: " + bulunanIdx);
+    }
+}`;
+      }
+      codeFilename.textContent = 'BinarySearch.java';
+      return `public class BinarySearch {
+    public static void main(String[] args) {
+        int[] d = { ${lit} }; // Binary Search icin sirali olmali!
+        int hedef = ${target};
+        int sol = 0, sag = d.length - 1, bulunan = -1;
+        while (sol <= sag) {
+            int orta = sol + (sag - sol) / 2;
+            if (d[orta] == hedef) { bulunan = orta; break; }
+            else if (d[orta] < hedef) sol = orta + 1;
+            else sag = orta - 1;
+        }
+        System.out.println("Sonuc indeks: " + bulunan);
+    }
+}`;
+    }
+
+    function generateSteps(nums, algo, target) {
+      const list = [];
+      const a = [...nums];
+      let comps = 0, swaps = 0, foundIdx = -1;
+
+      if (algo === 'bubble') {
+        list.push({ arr: [...a], hi: [], active: [], desc: 'Başlangıç dizisi.' });
+        for (let i = 0; i < a.length - 1; i++) {
+          for (let j = 0; j < a.length - 1 - i; j++) {
+            comps++;
+            const willSwap = a[j] > a[j + 1];
+            const desc = willSwap
+              ? `Karşılaştır: d[${j}]=${a[j]} > d[${j + 1}]=${a[j + 1]} → TAKAS!`
+              : `Karşılaştır: d[${j}]=${a[j]} <= d[${j + 1}]=${a[j + 1]} (takas yok)`;
+            if (willSwap) {
+              swaps++;
+              [a[j], a[j + 1]] = [a[j + 1], a[j]];
+            }
+            const sortedTail = [];
+            for (let k = a.length - i; k < a.length; k++) sortedTail.push(k);
+            list.push({ arr: [...a], hi: [j, j + 1], active: sortedTail, desc });
+          }
+        }
+        list.push({ arr: [...a], hi: [], active: a.map((_, i) => i), desc: `Sıralama tamamlandı! (${comps} karşılaştırma, ${swaps} takas)` });
+      } else if (algo === 'selection') {
+        list.push({ arr: [...a], hi: [], active: [], desc: 'Başlangıç dizisi.' });
+        for (let i = 0; i < a.length - 1; i++) {
+          let minIdx = i;
+          for (let j = i + 1; j < a.length; j++) {
+            comps++;
+            if (a[j] < a[minIdx]) minIdx = j;
+          }
+          const oldMin = a[minIdx];
+          if (minIdx !== i) {
+            swaps++;
+            [a[i], a[minIdx]] = [a[minIdx], a[i]];
+          }
+          const done = [];
+          for (let k = 0; k <= i; k++) done.push(k);
+          list.push({
+            arr: [...a],
+            hi: [i, minIdx],
+            active: done,
+            desc: `Tur ${i + 1}: En küçük değer ${oldMin} (indeks ${minIdx}) seçilip indeks ${i} konumuna yerleştirildi.`
+          });
+        }
+        list.push({ arr: [...a], hi: [], active: a.map((_, i) => i), desc: `Sıralama tamamlandı! (${comps} karşılaştırma, ${swaps} takas)` });
+      } else if (algo === 'linear') {
+        list.push({ arr: [...a], hi: [], active: [], desc: `Hedef ${target} için doğrusal arama başlıyor.` });
+        for (let i = 0; i < a.length; i++) {
+          comps++;
+          if (a[i] === target) {
+            foundIdx = i;
+            list.push({ arr: [...a], hi: [], active: [i], desc: `d[${i}] == ${target} → BULUNDU! (indeks ${i})` });
+            break;
+          } else {
+            list.push({ arr: [...a], hi: [i], active: [], desc: `d[${i}] = ${a[i]} != ${target}, devam ediliyor.` });
+          }
+        }
+        if (foundIdx === -1) {
+          list.push({ arr: [...a], hi: [], active: [], desc: `Dizi sonuna gelindi, ${target} bulunamadı (-1).` });
+        }
+      } else {
+        list.push({ arr: [...a], hi: [], active: [], desc: `Hedef ${target} için ikili arama başlıyor (sol=0, sag=${a.length - 1}).` });
+        let sol = 0, sag = a.length - 1;
+        while (sol <= sag) {
+          const orta = Math.floor(sol + (sag - sol) / 2);
+          comps++;
+          if (a[orta] === target) {
+            foundIdx = orta;
+            list.push({ arr: [...a], hi: [], active: [orta], desc: `sol=${sol}, sag=${sag}, orta=${orta} → d[${orta}] == ${target} BULUNDU!` });
+            break;
+          } else if (a[orta] < target) {
+            list.push({ arr: [...a], hi: [orta], active: [], desc: `sol=${sol}, sag=${sag}, orta=${orta} → d[${orta}]=${a[orta]} < ${target}, sağ yarıya geç (sol=${orta + 1}).` });
+            sol = orta + 1;
+          } else {
+            list.push({ arr: [...a], hi: [orta], active: [], desc: `sol=${sol}, sag=${sag}, orta=${orta} → d[${orta}]=${a[orta]} > ${target}, sol yarıya geç (sag=${orta - 1}).` });
+            sag = orta - 1;
+          }
+        }
+        if (foundIdx === -1) {
+          list.push({ arr: [...a], hi: [], active: [], desc: `sol=${sol} > sag=${sag} oldu, ${target} bulunamadı (-1).` });
+        }
+      }
+
+      return { list, comps, swaps, foundIdx, finalArr: a };
+    }
+
+    function renderCurrentStep() {
+      const st = steps[currentStep];
+      if (!st) return;
+      stepLabel.textContent = `Adım ${currentStep} / ${steps.length - 1}`;
+      stepDesc.textContent = st.desc;
+      arrayVisual.innerHTML = '';
+      st.arr.forEach((v, i) => {
+        const cell = document.createElement('div');
+        let cls = 'array-cell';
+        if (st.active.includes(i)) cls += ' active';
+        else if (st.hi.includes(i)) cls += ' highlight';
+        cell.className = cls;
+        cell.innerHTML = `<div class="cell-idx">[${i}]</div><div class="cell-val">${v}</div>`;
+        arrayVisual.appendChild(cell);
+      });
+
+      // Tabloda aktif satırı vurgula
+      Array.from(traceBody.children).forEach((tr, idx) => {
+        tr.style.background = idx === currentStep ? '#eff6ff' : '';
+        tr.style.fontWeight = idx === currentStep ? '700' : '400';
+      });
+    }
+
+    function runSim() {
+      const nums = parseArray();
+      const algo = algoSelect.value;
+      const target = parseInt(targetInput.value, 10) || 0;
+      const isSearch = algo === 'linear' || algo === 'binary';
+
+      targetGroup.style.display = isSearch ? 'block' : 'none';
+      sortHelperBtn.style.display = algo === 'binary' ? 'inline-flex' : 'none';
+      const sorted = isSorted(nums);
+      unsortedWarning.style.display = (algo === 'binary' && !sorted) ? 'block' : 'none';
+
+      JavaApp.setCode('java-code', buildJavaCode(nums, algo, target));
+      const res = generateSteps(nums, algo, target);
+      steps = res.list;
+      currentStep = steps.length - 1;
+
+      traceBody.innerHTML = steps.map((s, idx) => `
+        <tr style="cursor:pointer;" onclick="jumpToStep(${idx})">
+          <td>${idx}</td>
+          <td>${JavaApp.escapeHtml(s.desc)}</td>
+          <td>[${s.arr.join(', ')}]</td>
+        </tr>
+      `).join('');
+
+      renderCurrentStep();
+
+      JavaApp.consoleClear('console');
+      if (algo === 'bubble' || algo === 'selection') {
+        statusBadge.className = 'badge badge-success';
+        statusBadge.textContent = 'Sıralandı';
+        JavaApp.consoleLog('console', `Başlangıç: [${nums.join(', ')}]`, 'info');
+        JavaApp.consoleLog('console', `Sirali: [${res.finalArr.join(', ')}]`, 'out');
+        JavaApp.consoleLog('console', `Toplam karşılaştırma: ${res.comps} | Takas: ${res.swaps}`, 'info');
+      } else {
+        if (algo === 'binary' && !sorted) {
+          statusBadge.className = 'badge badge-warn';
+          statusBadge.textContent = 'Sırasız Dizi!';
+          JavaApp.consoleLog('console', `⚠️ Uyarı: Dizi sıralı değil! Binary Search güvenilir sonuç vermez.`, 'warn');
+        } else {
+          statusBadge.className = res.foundIdx >= 0 ? 'badge badge-success' : 'badge badge-warn';
+          statusBadge.textContent = res.foundIdx >= 0 ? 'Bulundu' : 'Bulunamadı';
+        }
+        JavaApp.consoleLog('console', `Sonuc indeks: ${res.foundIdx}`, res.foundIdx >= 0 ? 'out' : 'warn');
+        JavaApp.consoleLog('console', `Yapılan karşılaştırma sayısı: ${res.comps}`, 'info');
+      }
+    }
+
+    window.jumpToStep = function (idx) {
+      currentStep = idx;
+      renderCurrentStep();
+    };
+
+    arrInput.addEventListener('input', () => {
+      const nums = parseArray();
+      JavaApp.setCode('java-code', buildJavaCode(nums, algoSelect.value, parseInt(targetInput.value, 10) || 0));
+    });
+    algoSelect.addEventListener('change', runSim);
+    targetInput.addEventListener('input', runSim);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+    sortHelperBtn.addEventListener('click', () => {
+      const sorted = parseArray().sort((a, b) => a - b);
+      arrInput.value = sorted.join(', ');
+      runSim();
+    });
+    document.getElementById('rand-btn').addEventListener('click', () => {
+      const arr = Array.from({ length: 6 }, () => Math.floor(Math.random() * 80) + 5);
+      arrInput.value = arr.join(', ');
+      targetInput.value = arr[Math.floor(Math.random() * arr.length)];
+      runSim();
+    });
+
+    document.getElementById('first-btn').addEventListener('click', () => { currentStep = 0; renderCurrentStep(); });
+    document.getElementById('prev-btn').addEventListener('click', () => { if (currentStep > 0) { currentStep--; renderCurrentStep(); } });
+    document.getElementById('next-btn').addEventListener('click', () => { if (currentStep < steps.length - 1) { currentStep++; renderCurrentStep(); } });
+    document.getElementById('last-btn').addEventListener('click', () => { currentStep = steps.length - 1; renderCurrentStep(); });
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '2_4', [
+      {
+        type: 'mcq',
+        question: 'Binary Search (İkili Arama) algoritmasının doğru çalışabilmesi için ön koşul nedir?',
+        options: [
+          'Dizinin eleman sayısı çift olmalıdır',
+          'Dizi sıralı olmalıdır',
+          'Dizi yalnızca pozitif sayılar içermelidir',
+          'Dizide en az 10 eleman bulunmalıdır'
+        ],
+        answer: 1,
+        explanation: 'Binary Search her adımda ortadaki elemana bakarak dizinin yarısını eler; bu yalnızca dizi sıralıysa geçerlidir.'
+      },
+      {
+        type: 'mcq',
+        question: '1024 elemanlı sıralı bir dizide Binary Search en fazla yaklaşık kaç karşılaştırma yapar?',
+        options: ['1024', '512', '10 - 11', '100'],
+        answer: 2,
+        explanation: 'log2(1024) = 10 olduğu için Binary Search en kötü durumda en fazla 10-11 adımda sonucu bulur.'
+      },
+      {
+        type: 'text',
+        question: 'Aranan eleman dizide bulunamadığında Java\'da arama metotlarının geleneksel olarak döndürdüğü indeks değeri nedir?',
+        answer: ['-1'],
+        placeholder: 'Örn: -1',
+        explanation: 'Geçerli dizi indeksleri 0 ve üzeri olduğu için "bulunamadı" anlamında -1 döndürülür.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bubble Sort algoritmasının ilk dış turu (i = 0) tamamlandığında dizide kesin olarak ne gerçekleşmiştir?',
+        options: [
+          'En küçük eleman en başa gelmiştir',
+          'En büyük eleman en sona yerleşmiştir',
+          'Dizi tamamen sıralanmıştır',
+          'Ortadaki eleman doğru yerindedir'
+        ],
+        answer: 1,
+        explanation: 'Bubble Sort komşu elemanları takas ederek en büyük elemanı her turda dizinin sonuna taşır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0.2 Linux Terminal Temelleri</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .cmd-palette {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .cmd-chip {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      font-family: Consolas, monospace;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .cmd-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+    .cmd-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .prompt-tag {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+    .tree-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 0.84rem;
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    .tree-current {
+      color: #4ade80;
+      font-weight: 700;
+    }
+    .tree-file {
+      color: #93c5fd;
+    }
+    .tree-class {
+      color: #fbbf24;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🐧 Linux Terminali ve Java Derleme Akışı</h2>
+      <ul class="summary-list">
+        <li><code>pwd</code>: Bulunduğun tam dizin yolunu gösterir. <code>ls</code>: Mevcut dizindeki dosya ve klasörleri listeler.</li>
+        <li><code>mkdir &lt;ad&gt;</code>: Yeni klasör oluşturur. <code>cd &lt;yol&gt;</code>: Klasör değiştirir (<code>cd ..</code> bir üst klasöre çıkar).</li>
+        <li><code>touch &lt;dosya&gt;</code>: Boş dosya oluşturur. <code>cat &lt;dosya&gt;</code>: Dosyanın içeriğini terminale yazdırır.</li>
+        <li><code>javac Dosya.java</code>: Java kaynak kodunu bytecode'a (<code>Dosya.class</code>) derler. <code>java Dosya</code>: Derlenen sınıfı JVM üzerinde çalıştırır (<code>.class</code> uzantısı yazılmaz!).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>💻 İnteraktif Sanal Linux Terminali</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label>Hızlı Komut Butonları (Tıklayarak Çalıştır)</label>
+            <div class="cmd-palette">
+              <button class="cmd-chip" data-cmd="pwd">pwd</button>
+              <button class="cmd-chip" data-cmd="ls">ls</button>
+              <button class="cmd-chip" data-cmd="mkdir proje">mkdir proje</button>
+              <button class="cmd-chip" data-cmd="cd proje">cd proje</button>
+              <button class="cmd-chip" data-cmd="cd ..">cd ..</button>
+              <button class="cmd-chip" data-cmd="touch Notlar.txt">touch Notlar.txt</button>
+              <button class="cmd-chip" data-cmd="cat Merhaba.java">cat Merhaba.java</button>
+              <button class="cmd-chip" data-cmd="javac Merhaba.java">javac Merhaba.java</button>
+              <button class="cmd-chip" data-cmd="java Merhaba">java Merhaba</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="cmd-input">Komut Satırı (Enter ile çalıştır)</label>
+            <div class="cmd-input-row">
+              <span class="prompt-tag" id="prompt-tag">ogrenci@linux:~/java$</span>
+              <input type="text" id="cmd-input" placeholder="Örn: ls, mkdir test, cd test, javac Merhaba.java..." autocomplete="off">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-secondary" id="clear-btn">🧹 Terminali Temizle</button>
+            <button class="btn btn-warn" id="reset-fs-btn">🔄 Dosya Sistemini Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">📂 Canlı Dosya Sistemi Ağacı</div>
+            <div class="tree-box" id="fs-tree"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Merhaba.java (Sanal Dosya İçeriği)</span>
+            <span>Java Kaynak Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Linux Terminal Çıktısı</span>
+            <span id="cwd-badge">/home/ogrenci/java</span>
+          </div>
+          <div class="console-box" id="console" style="min-height:200px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('0_2', '0.2 Linux Terminal Temelleri');
+
+    const MERHABA_CODE = `public class Merhaba {
+    public static void main(String[] args) {
+        System.out.println("Linux terminalinden merhaba Java!");
+    }
+}`;
+
+    JavaApp.setCode('java-code', MERHABA_CODE);
+
+    let fsRoot;
+    let cwdParts;
+
+    function resetFS() {
+      fsRoot = {
+        type: 'dir',
+        children: {
+          home: {
+            type: 'dir',
+            children: {
+              ogrenci: {
+                type: 'dir',
+                children: {
+                  java: {
+                    type: 'dir',
+                    children: {
+                      'Merhaba.java': { type: 'file', content: MERHABA_CODE },
+                      'README.txt': { type: 'file', content: '1) javac Merhaba.java\n2) java Merhaba' }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      };
+      cwdParts = ['home', 'ogrenci', 'java'];
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', 'Sanal Linux terminali hazır. Önce "ls", sonra "javac Merhaba.java" ve "java Merhaba" komutlarını deneyin.', 'info');
+      renderTreeAndPrompt();
+    }
+
+    function getNode(parts) {
+      let cur = fsRoot;
+      for (const p of parts) {
+        if (!cur || cur.type !== 'dir' || !cur.children[p]) return null;
+        cur = cur.children[p];
+      }
+      return cur;
+    }
+
+    function getCwdStr() {
+      return '/' + cwdParts.join('/');
+    }
+
+    function getShortPrompt() {
+      const full = getCwdStr();
+      return full.replace(/^\/home\/ogrenci/, '~');
+    }
+
+    function renderTree(node, name, pathArr, prefix = '') {
+      const fullPath = '/' + pathArr.join('/');
+      const isCwd = fullPath === getCwdStr();
+      let lines = [];
+      if (node.type === 'dir') {
+        const label = isCwd
+          ? `<span class="tree-current">📁 ${JavaApp.escapeHtml(name)}/  ◀ (buradasın)</span>`
+          : `📁 ${JavaApp.escapeHtml(name)}/`;
+        lines.push(prefix + label);
+        const keys = Object.keys(node.children).sort();
+        keys.forEach((k, idx) => {
+          const last = idx === keys.length - 1;
+          const childPrefix = prefix + (last ? '└── ' : '├── ');
+          const nextPrefix = prefix + (last ? '    ' : '│   ');
+          const child = node.children[k];
+          if (child.type === 'dir') {
+            lines.push(renderTree(child, k, pathArr.concat(k), childPrefix).replace(childPrefix, childPrefix));
+          } else {
+            const cls = k.endsWith('.class') ? 'tree-class' : 'tree-file';
+            lines.push(`${childPrefix}<span class="${cls}">📄 ${JavaApp.escapeHtml(k)}</span>`);
+          }
+        });
+      }
+      return lines.join('\n');
+    }
+
+    function renderTreeAndPrompt() {
+      const homeNode = getNode(['home', 'ogrenci']);
+      document.getElementById('fs-tree').innerHTML = renderTree(homeNode, 'ogrenci', ['home', 'ogrenci'], '');
+      document.getElementById('prompt-tag').textContent = `ogrenci@linux:${getShortPrompt()}$`;
+      document.getElementById('cwd-badge').textContent = getCwdStr();
+    }
+
+    function runCommand(rawCmd) {
+      const cmdLine = rawCmd.trim();
+      if (!cmdLine) return;
+
+      JavaApp.consoleLog('console', `ogrenci@linux:${getShortPrompt()}$ ${cmdLine}`, 'info');
+
+      const parts = cmdLine.split(/\s+/);
+      const cmd = parts[0];
+      const arg = parts[1];
+      const cwdNode = getNode(cwdParts);
+
+      if (cmd === 'pwd') {
+        JavaApp.consoleLog('console', getCwdStr(), 'out');
+      } else if (cmd === 'ls') {
+        const names = Object.keys(cwdNode.children).sort();
+        if (names.length === 0) {
+          JavaApp.consoleLog('console', '(boş dizin)', 'warn');
+        } else {
+          const formatted = names.map(n => cwdNode.children[n].type === 'dir' ? n + '/' : n).join('   ');
+          JavaApp.consoleLog('console', formatted, 'out');
+        }
+      } else if (cmd === 'mkdir') {
+        if (!arg) {
+          JavaApp.consoleLog('console', 'mkdir: eksik klasör adı. Örn: mkdir proje', 'err');
+        } else if (cwdNode.children[arg]) {
+          JavaApp.consoleLog('console', `mkdir: '${arg}' zaten var.`, 'err');
+        } else {
+          cwdNode.children[arg] = { type: 'dir', children: {} };
+          JavaApp.consoleLog('console', `Klasör oluşturuldu: ${arg}/`, 'out');
+        }
+      } else if (cmd === 'cd') {
+        if (!arg || arg === '~') {
+          cwdParts = ['home', 'ogrenci'];
+        } else if (arg === '..') {
+          if (cwdParts.length > 2) cwdParts.pop();
+          else JavaApp.consoleLog('console', 'Zaten kullanıcı ana dizinindesiniz (/home/ogrenci).', 'warn');
+        } else {
+          const target = cwdNode.children[arg];
+          if (!target) {
+            JavaApp.consoleLog('console', `cd: ${arg}: Böyle bir klasör yok`, 'err');
+          } else if (target.type !== 'dir') {
+            JavaApp.consoleLog('console', `cd: ${arg}: Bir klasör değil`, 'err');
+          } else {
+            cwdParts.push(arg);
+          }
+        }
+      } else if (cmd === 'touch') {
+        if (!arg) {
+          JavaApp.consoleLog('console', 'touch: eksik dosya adı. Örn: touch Test.java', 'err');
+        } else if (!cwdNode.children[arg]) {
+          const defaultContent = arg.endsWith('.java')
+            ? `public class ${arg.replace(/\.java$/, '')} {\n    public static void main(String[] args) {\n        System.out.println("${arg} çalıştı!");\n    }\n}`
+            : `// ${arg} dosyası oluşturuldu`;
+          cwdNode.children[arg] = { type: 'file', content: defaultContent };
+          JavaApp.consoleLog('console', `Dosya oluşturuldu: ${arg}`, 'out');
+        } else {
+          JavaApp.consoleLog('console', `Dosya zaman damgası güncellendi: ${arg}`, 'out');
+        }
+      } else if (cmd === 'cat') {
+        if (!arg) {
+          JavaApp.consoleLog('console', 'cat: dosya adı belirtin. Örn: cat Merhaba.java', 'err');
+        } else {
+          const f = cwdNode.children[arg];
+          if (!f) JavaApp.consoleLog('console', `cat: ${arg}: Dosya bulunamadı`, 'err');
+          else if (f.type === 'dir') JavaApp.consoleLog('console', `cat: ${arg}: Bir klasördür`, 'err');
+          else {
+            f.content.split('\n').forEach(line => JavaApp.consoleLog('console', line, 'out'));
+          }
+        }
+      } else if (cmd === 'javac') {
+        if (!arg) {
+          JavaApp.consoleLog('console', 'Kullanım: javac DosyaAdi.java', 'err');
+        } else if (!arg.endsWith('.java')) {
+          JavaApp.consoleLog('console', `javac: geçersiz dosya uzantısı (${arg}). ".java" ile bitmeli.`, 'err');
+        } else if (!cwdNode.children[arg]) {
+          JavaApp.consoleLog('console', `error: file not found: ${arg}`, 'err');
+        } else {
+          const className = arg.replace(/\.java$/, '');
+          cwdNode.children[className + '.class'] = { type: 'file', content: '[JVM Bytecode]' };
+          JavaApp.consoleLog('console', `✅ Derleme başarılı! ${className}.class oluşturuldu.`, 'out');
+        }
+      } else if (cmd === 'java') {
+        if (!arg) {
+          JavaApp.consoleLog('console', 'Kullanım: java SinifAdi (uzantısız)', 'err');
+        } else if (arg.endsWith('.class') || arg.endsWith('.java')) {
+          JavaApp.consoleLog('console', `Hata: java komutunda dosya uzantısı yazılmaz! Doğrusu: java ${arg.replace(/\.(class|java)$/, '')}`, 'err');
+        } else if (!cwdNode.children[arg + '.class']) {
+          JavaApp.consoleLog('console', `Error: Could not find or load main class ${arg} (Önce "javac ${arg}.java" ile derleyin!)`, 'err');
+        } else {
+          const msg = arg === 'Merhaba'
+            ? 'Linux terminalinden merhaba Java!'
+            : `${arg}.java çalıştı!`;
+          JavaApp.consoleLog('console', msg, 'out');
+        }
+      } else if (cmd === 'clear') {
+        JavaApp.consoleClear('console');
+      } else {
+        JavaApp.consoleLog('console', `bash: ${cmd}: komut bulunamadı. Desteklenenler: pwd, ls, mkdir, cd, touch, cat, javac, java, clear`, 'err');
+      }
+
+      renderTreeAndPrompt();
+      const box = document.getElementById('console');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.querySelectorAll('.cmd-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('cmd-input').value = btn.dataset.cmd;
+        runCommand(btn.dataset.cmd);
+      });
+    });
+
+    document.getElementById('run-btn').addEventListener('click', () => {
+      const inp = document.getElementById('cmd-input');
+      runCommand(inp.value);
+      inp.value = '';
+      inp.focus();
+    });
+
+    document.getElementById('cmd-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        runCommand(e.target.value);
+        e.target.value = '';
+      }
+    });
+
+    document.getElementById('clear-btn').addEventListener('click', () => JavaApp.consoleClear('console'));
+    document.getElementById('reset-fs-btn').addEventListener('click', resetFS);
+
+    resetFS();
+
+    JavaApp.initQuiz('quiz-root', '0_2', [
+      {
+        type: 'mcq',
+        question: 'Linux terminalinde bir üst klasöre çıkmak için hangi komut kullanılır?',
+        options: ['cd /', 'cd ..', 'pwd ..', 'ls -up'],
+        answer: 1,
+        explanation: 'İki nokta (..) bir üst dizini temsil eder. cd .. komutu sizi bir üst klasöre taşır.'
+      },
+      {
+        type: 'text',
+        question: 'Hesap.java dosyasını derlemek için gereken tam terminal komutunu yazın:',
+        answer: ['javac Hesap.java'],
+        placeholder: 'Örn: javac ...',
+        explanation: 'Java derleyicisi javac ile .java uzantılı kaynak dosya derlenir ve Hesap.class dosyası üretilir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Derlenmiş Hesap.class dosyasını çalıştırmak için doğru komut hangisidir?',
+        options: ['java Hesap.class', 'java Hesap.java', 'java Hesap', 'javac Hesap'],
+        answer: 2,
+        explanation: 'java komutu sınıf adını uzantısız olarak alır: java Hesap.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bulunduğunuz dizinin tam yolunu ekrana yazdıran komut hangisidir?',
+        options: ['ls', 'mkdir', 'pwd', 'touch'],
+        answer: 2,
+        explanation: 'pwd (Print Working Directory) o an içinde bulunduğunuz dizinin tam yolunu gösterir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

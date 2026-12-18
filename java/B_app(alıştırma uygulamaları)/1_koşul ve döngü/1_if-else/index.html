@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1.1 if - else if - else Yapısı</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .branch-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .branch-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-family: Consolas, monospace;
+      font-size: 0.85rem;
+      transition: all 0.15s;
+    }
+    .branch-item.hit {
+      border: 2px solid var(--success);
+      background: var(--success-soft);
+      color: #14532d;
+      font-weight: 700;
+    }
+    .branch-item.checked-false {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+    .branch-item.skipped {
+      opacity: 0.55;
+    }
+    .status-tag {
+      font-family: inherit;
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🔀 Koşul Yapıları: <code>if - else if - else</code> ve Ternary (<code>? :</code>)</h2>
+      <ul class="summary-list">
+        <li>Java koşulları <strong>yukarıdan aşağıya</strong> kontrol eder; ilk <code>true</code> olan dal çalışır ve <strong>kalan <code>else if</code> / <code>else</code> dalları hiç kontrol edilmeden atlanır</strong>.</li>
+        <li>Hiçbir koşul sağlanmazsa en sondaki <code>else</code> bloğu çalışır.</li>
+        <li><strong>Ternary Operatörü:</strong> Tek satırlık kısa <code>if-else</code> atamasıdır: <code>String durum = (puan >= gecme) ? "Geçti" : "Kaldı";</code></li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Koşul ve Dal Vurgulama Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="score-range">Öğrenci Puanı: <strong id="score-val-lbl">78</strong></label>
+            <input type="range" id="score-range" min="0" max="100" value="78" style="width:100%;">
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="th-aa">AA Eşiği (≥)</label>
+              <input type="number" id="th-aa" min="50" max="100" value="90">
+            </div>
+            <div class="control-group">
+              <label for="th-bb">BB Eşiği (≥)</label>
+              <input type="number" id="th-bb" min="30" max="99" value="75">
+            </div>
+            <div class="control-group">
+              <label for="th-cc">CC / Geçme (≥)</label>
+              <input type="number" id="th-cc" min="10" max="95" value="50">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="age-input">Yaş (Ek Koşul / Ternary)</label>
+              <input type="number" id="age-input" min="1" max="100" value="20">
+            </div>
+            <div class="control-group">
+              <label for="age-limit">Reşitlik Eşiği (≥)</label>
+              <input type="number" id="age-limit" min="1" max="30" value="18">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-secondary" onclick="setScore(95)">Puan = 95 (AA)</button>
+            <button class="btn btn-secondary" onclick="setScore(62)">Puan = 62 (CC)</button>
+            <button class="btn btn-secondary" onclick="setScore(40)">Puan = 40 (FF)</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">🚦 Dal Akışı (Hangi Koşul Çalıştı?)</div>
+            <div class="branch-list" id="branch-list"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>KosulLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span>JVM Simülasyonu</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('1_1', '1.1 if - else if - else Yapısı');
+
+    function setScore(val) {
+      document.getElementById('score-range').value = val;
+      updateAndRun();
+    }
+
+    function updateAndRun() {
+      const puan = parseInt(document.getElementById('score-range').value, 10) || 0;
+      const thAA = parseInt(document.getElementById('th-aa').value, 10) || 90;
+      const thBB = parseInt(document.getElementById('th-bb').value, 10) || 75;
+      const thCC = parseInt(document.getElementById('th-cc').value, 10) || 50;
+      const yas = parseInt(document.getElementById('age-input').value, 10) || 18;
+      const yasEsik = parseInt(document.getElementById('age-limit').value, 10) || 18;
+
+      document.getElementById('score-val-lbl').textContent = puan;
+
+      const branches = [
+        { label: `if (puan >= ${thAA})`, test: () => puan >= thAA, harf: 'AA (Pekiyi)' },
+        { label: `else if (puan >= ${thBB})`, test: () => puan >= thBB, harf: 'BB (İyi)' },
+        { label: `else if (puan >= ${thCC})`, test: () => puan >= thCC, harf: 'CC (Orta)' },
+        { label: `else`, test: () => true, harf: 'FF (Kaldı)' }
+      ];
+
+      let matchedIdx = -1;
+      let harfNotu = '';
+      let branchHtml = '';
+
+      branches.forEach((b, idx) => {
+        if (matchedIdx === -1) {
+          if (b.test()) {
+            matchedIdx = idx;
+            harfNotu = b.harf;
+            branchHtml += `<div class="branch-item hit"><span>${JavaApp.escapeHtml(b.label)} → "${b.harf}"</span><span class="status-tag">✅ ÇALIŞTI</span></div>`;
+          } else {
+            branchHtml += `<div class="branch-item checked-false"><span>${JavaApp.escapeHtml(b.label)}</span><span class="status-tag">❌ false</span></div>`;
+          }
+        } else {
+          branchHtml += `<div class="branch-item skipped"><span>${JavaApp.escapeHtml(b.label)}</span><span class="status-tag">⏭️ Atlandı</span></div>`;
+        }
+      });
+
+      document.getElementById('branch-list').innerHTML = branchHtml;
+
+      const gecmeDurum = puan >= thCC ? 'Geçti' : 'Kaldı';
+      const yasDurum = yas >= yasEsik ? 'Reşit' : 'Reşit Değil';
+
+      const code = `public class KosulLab {
+    public static void main(String[] args) {
+        int puan = ${puan};
+        String harf;
+
+        if (puan >= ${thAA}) {
+            harf = "AA (Pekiyi)";
+        } else if (puan >= ${thBB}) {
+            harf = "BB (İyi)";
+        } else if (puan >= ${thCC}) {
+            harf = "CC (Orta)";
+        } else {
+            harf = "FF (Kaldı)";
+        }
+        System.out.println("Harf Notu: " + harf);
+
+        // Ternary (? :) ile tek satırda koşul:
+        String durum = (puan >= ${thCC}) ? "Geçti" : "Kaldı";
+        int yas = ${yas};
+        String yasBilgi = (yas >= ${yasEsik}) ? "Reşit" : "Reşit Değil";
+
+        System.out.println("Durum: " + durum + " | Yaş: " + yasBilgi);
+    }
+}`;
+
+      JavaApp.setCode('java-code', code);
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', `Harf Notu: ${harfNotu}`, 'out');
+      JavaApp.consoleLog('console', `Durum: ${gecmeDurum} | Yaş: ${yasDurum}`, 'out');
+    }
+
+    ['score-range', 'th-aa', 'th-bb', 'th-cc', 'age-input', 'age-limit'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+    });
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '1_1', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki Java kodunun çıktısı nedir?',
+        code: 'int x = 85;\nif (x >= 50) {\n    System.out.println("A");\n} else if (x >= 80) {\n    System.out.println("B");\n} else {\n    System.out.println("C");\n}',
+        answer: ['A'],
+        placeholder: 'Tek harf yazın...',
+        explanation: 'Koşullar yukarıdan aşağıya kontrol edilir. 85 >= 50 ilk koşulu doğru olduğundan "A" yazdırılır ve else if bloğu hiç kontrol edilmez!'
+      },
+      {
+        type: 'text',
+        question: 'Ternary operatörlü kodun çıktısı nedir?',
+        code: 'int n = 7;\nString s = (n % 2 == 0) ? "Çift" : "Tek";\nSystem.out.println(s);',
+        answer: ['Tek'],
+        placeholder: 'Örn: Tek',
+        explanation: '7 % 2 == 1 olduğu için koşul false döner ve ":" işaretinden sonraki "Tek" değeri seçilir.'
+      },
+      {
+        type: 'mcq',
+        question: 'if - else if - else zincirinde birden fazla koşul doğruysa kaç blok çalışır?',
+        options: [
+          'Doğru olan tüm bloklar çalışır',
+          'Yalnızca en alttaki doğru blok çalışır',
+          'Yalnızca ilk doğru olan blok çalışır, diğerleri atlanır',
+          'Derleme hatası oluşur'
+        ],
+        answer: 2,
+        explanation: 'if - else if - else zinciri karşılıklı dışlayıcıdır; sadece ilk true olan dal yürütülür.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdakilerden hangisi Java\'da geçerli bir if koşuludur?',
+        options: ['if (x = 5)', 'if (1)', 'if (x == 5 && y > 0)', 'if x > 5'],
+        answer: 2,
+        explanation: 'Java\'da if koşulu mutlaka parantez içinde ve boolean sonuç üreten bir ifade olmalıdır (int 1 veya atama = geçersizdir).'
+      }
+    ]);
+  </script>
+</body>
+</html>

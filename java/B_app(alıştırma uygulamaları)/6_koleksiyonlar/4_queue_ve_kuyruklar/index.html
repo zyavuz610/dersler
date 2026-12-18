@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.4 Queue, Deque ve PriorityQueue</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .q-track {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 54px;
+    }
+    .q-item {
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      background: #fff;
+      padding: 8px 14px;
+      font-family: monospace;
+      font-weight: 700;
+      position: relative;
+    }
+    .q-item.head {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: #166534;
+    }
+    .q-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🚶‍♂️ Konu Özeti: Queue, PriorityQueue ve ArrayDeque</h2>
+      <ul class="summary-list">
+        <li><strong>Queue (FIFO — İlk Giren İlk Çıkar):</strong> <code>offer(e)</code> ile kuyruğa eklenir, <code>poll()</code> ile baştaki eleman çıkarılır, <code>peek()</code> ile baştaki eleman silinmeden okunur (boşsa <code>null</code> döner).</li>
+        <li><strong>PriorityQueue (Min-Heap):</strong> Elemanları eklenme sırasına göre değil, <strong>öncelik (doğal küçükten büyüğe)</strong> sırasına göre çıkarır. <code>poll()</code> her zaman en küçük elemanı verir.</li>
+        <li><strong>ArrayDeque (Stack / LIFO):</strong> Çift uçlu kuyruktur; <code>push()</code> / <code>pop()</code> / <code>peek()</code> metotlarıyla modern ve hızlı bir <strong>Yığın (LIFO — Son Giren İlk Çıkar)</strong> olarak kullanılır.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: Kuyruk, Öncelikli Kuyruk ve Yığın Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="structType">Veri Yapısı:</label>
+              <select id="structType">
+                <option value="Queue">Queue (LinkedList — FIFO)</option>
+                <option value="PriorityQueue">PriorityQueue (Min-Heap)</option>
+                <option value="ArrayDeque">ArrayDeque (Stack — LIFO)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="valInput">Eklenecek Sayı (Integer):</label>
+              <input type="number" id="valInput" value="15">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="offerBtn">➕ offer / push (Ekle)</button>
+            <button class="btn btn-warn" id="peekBtn">👁️ peek (Başa Bak)</button>
+            <button class="btn btn-danger" id="pollBtn">➖ poll / pop (Çıkar)</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="visualTitle">Kuyruk Görünümü</div>
+            <div class="q-label" id="orderHint"></div>
+            <div class="q-track" id="qVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>QueueLab.java</span>
+            <span>java.util.Queue / Deque</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge" id="sizeBadge">size: 3</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('6_4', '6.4 Queue, Deque ve PriorityQueue');
+
+    const structTypeEl = document.getElementById('structType');
+    const valInputEl = document.getElementById('valInput');
+    const qVisualEl = document.getElementById('qVisual');
+    const visualTitleEl = document.getElementById('visualTitle');
+    const orderHintEl = document.getElementById('orderHint');
+    const sizeBadgeEl = document.getElementById('sizeBadge');
+
+    let data = [30, 10, 20];
+    let opsLog = [];
+
+    function getOrderedView() {
+      const t = structTypeEl.value;
+      if (t === 'PriorityQueue') return data.slice().sort((a, b) => a - b);
+      if (t === 'ArrayDeque') return data.slice().reverse(); // top first
+      return data.slice(); // FIFO head first
+    }
+
+    function buildCode() {
+      const t = structTypeEl.value;
+      const val = parseInt(valInputEl.value, 10);
+      const nextVal = Number.isNaN(val) ? 15 : val;
+
+      let decl = '';
+      if (t === 'Queue') decl = 'Queue<Integer> q = new LinkedList<>();';
+      else if (t === 'PriorityQueue') decl = 'PriorityQueue<Integer> q = new PriorityQueue<>();';
+      else decl = 'ArrayDeque<Integer> q = new ArrayDeque<>();';
+
+      let code = `import java.util.*;\n\n`;
+      code += `public class QueueLab {\n`;
+      code += `    public static void main(String[] args) {\n`;
+      code += `        ${decl}\n`;
+      if (opsLog.length === 0) {
+        const addM = t === 'ArrayDeque' ? 'push' : 'offer';
+        code += `        q.${addM}(30); q.${addM}(10); q.${addM}(20);\n`;
+      } else {
+        opsLog.slice(-7).forEach(line => {
+          code += `        ${line}\n`;
+        });
+      }
+      code += `        // Sonraki olası ekleme: q.${t === 'ArrayDeque' ? 'push' : 'offer'}(${nextVal});\n`;
+      code += `        System.out.println("Sonraki çıkacak (peek): " + q.peek());\n`;
+      code += `    }\n}`;
+      return code;
+    }
+
+    function renderVisual() {
+      const t = structTypeEl.value;
+      const view = getOrderedView();
+      sizeBadgeEl.textContent = `size: ${view.length}`;
+
+      if (t === 'Queue') {
+        visualTitleEl.textContent = 'Queue (LinkedList) — FIFO Kuyruğu';
+        orderHintEl.textContent = '⬅️ Çıkış (poll/peek: Baş) ... Giriş (offer: Son) ⬅️';
+      } else if (t === 'PriorityQueue') {
+        visualTitleEl.textContent = 'PriorityQueue — Min-Heap Öncelik Sırası';
+        orderHintEl.textContent = '⬅️ Çıkış (poll/peek: Her zaman EN KÜÇÜK eleman)';
+      } else {
+        visualTitleEl.textContent = 'ArrayDeque — Stack (LIFO) Görünümü';
+        orderHintEl.textContent = '⬆️ Tepe / TOP (pop/peek: En son eklenen ilk çıkar)';
+      }
+
+      if (view.length === 0) {
+        qVisualEl.innerHTML = '<span style="color:var(--muted);font-family:monospace;">(Boş — poll() ve peek() null döndürür)</span>';
+      } else {
+        qVisualEl.innerHTML = view.map((v, i) => `
+          <div class="q-item ${i === 0 ? 'head' : ''}">
+            ${i === 0 ? (t === 'ArrayDeque' ? 'TOP: ' : 'BAŞ: ') : ''}${v}
+          </div>
+        `).join(t === 'ArrayDeque' ? '<span style="color:var(--muted);">|</span>' : '<span style="color:var(--muted);">←</span>');
+      }
+      JavaApp.setCode('java-code', buildCode());
+    }
+
+    function resetState() {
+      const t = structTypeEl.value;
+      const addM = t === 'ArrayDeque' ? 'push' : 'offer';
+      data = [30, 10, 20];
+      opsLog = [`q.${addM}(30);`, `q.${addM}(10);`, `q.${addM}(20);`];
+      JavaApp.consoleClear('console');
+      const view = getOrderedView();
+      JavaApp.consoleLog('console', `${t} başlatıldı. Elemanlar (çıkış sırasına göre): [${view.join(', ')}]`, 'out');
+      JavaApp.consoleLog('console', `peek() -> ${view[0]}`, 'info');
+      renderVisual();
+    }
+
+    document.getElementById('offerBtn').addEventListener('click', () => {
+      const t = structTypeEl.value;
+      const n = parseInt(valInputEl.value, 10);
+      if (Number.isNaN(n)) return;
+      const m = t === 'ArrayDeque' ? 'push' : 'offer';
+      data.push(n);
+      opsLog.push(`q.${m}(${n});`);
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', `${m}(${n}) çağrıldı.`, 'out');
+      const view = getOrderedView();
+      JavaApp.consoleLog('console', `Çıkış sırası: [${view.join(', ')}] | peek() = ${view[0]}`, 'info');
+      renderVisual();
+    });
+
+    document.getElementById('peekBtn').addEventListener('click', () => {
+      const view = getOrderedView();
+      const top = view.length ? view[0] : 'null';
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', `peek() -> ${top} (Eleman kuyruktan silinmedi)`, 'info');
+      renderVisual();
+    });
+
+    document.getElementById('pollBtn').addEventListener('click', () => {
+      const t = structTypeEl.value;
+      const m = t === 'ArrayDeque' ? 'pop' : 'poll';
+      JavaApp.consoleClear('console');
+      if (data.length === 0) {
+        if (t === 'ArrayDeque') {
+          JavaApp.consoleLog('console', `pop() -> NoSuchElementException (Boş yığında poll() null, pop() hata verir!)`, 'err');
+        } else {
+          JavaApp.consoleLog('console', `poll() -> null (Kuyruk boş, hata fırlatmaz)`, 'warn');
+        }
+        renderVisual();
+        return;
+      }
+
+      let removed;
+      if (t === 'Queue') {
+        removed = data.shift();
+      } else if (t === 'PriorityQueue') {
+        const minVal = Math.min(...data);
+        const idx = data.indexOf(minVal);
+        removed = data.splice(idx, 1)[0];
+      } else {
+        removed = data.pop();
+      }
+      opsLog.push(`q.${m}(); // -> ${removed}`);
+      JavaApp.consoleLog('console', `${m}() -> ${removed} çıkarıldı!`, 'warn');
+      const view = getOrderedView();
+      JavaApp.consoleLog('console', `Kalan çıkış sırası: [${view.join(', ')}]`, 'out');
+      renderVisual();
+    });
+
+    structTypeEl.addEventListener('change', resetState);
+    valInputEl.addEventListener('input', () => JavaApp.setCode('java-code', buildCode()));
+    document.getElementById('resetBtn').addEventListener('click', resetState);
+
+    resetState();
+
+    JavaApp.initQuiz('quiz-root', '6_4', [
+      {
+        type: 'mcq',
+        question: 'PriorityQueue<Integer> içine sırasıyla 40, 10, 30, 20 eklendiğinde ilk poll() çağrısı hangi değeri döndürür?',
+        options: ['40', '20', '10', '30'],
+        answer: 2,
+        explanation: 'PriorityQueue varsayılan olarak Min-Heap düzeninde çalışır; poll() her zaman en küçük elemanı (10) çıkarır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Boş bir Queue üzerinde poll() ile remove() arasındaki fark nedir?',
+        options: [
+          'İkisi de null döndürür',
+          'poll() null döndürür, remove() NoSuchElementException fırlatır',
+          'remove() null döndürür, poll() hata fırlatır',
+          'İkisi de 0 döndürür'
+        ],
+        answer: 1,
+        explanation: 'offer/poll/peek metotları güvenli (hata yerine özel değer/null dönen), add/remove/element ise istisna fırlatan metotlardır.'
+      },
+      {
+        type: 'text',
+        question: 'Standart bir kuyrukta (Queue) ilk giren elemanın ilk çıkması prensibinin 4 harfli kısaltması nedir?',
+        placeholder: 'örn. FIFO',
+        answer: 'fifo',
+        explanation: 'FIFO (First In, First Out) kuyrukların temel çalışma prensibidir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Java\'da eski Stack sınıfı yerine LIFO (yığın) yapısı için hangi sınıf önerilir?',
+        options: ['HashSet', 'ArrayDeque', 'TreeMap', 'Vector'],
+        answer: 1,
+        explanation: 'Java resmi dokümantasyonu, Stack sınıfı yerine daha hızlı ve senkronizasyon maliyeti olmayan ArrayDeque kullanımını önerir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

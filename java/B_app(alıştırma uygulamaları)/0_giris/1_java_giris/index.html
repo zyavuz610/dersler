@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0.1 Java Giriş (print / println / printf)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .line-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .line-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: #1e3a8a;
+    }
+    .escape-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .chip-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      font-family: Consolas, monospace;
+      cursor: pointer;
+    }
+    .chip-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+    }
+    .raw-console {
+      background: #090d16;
+      color: #4ade80;
+      padding: 14px 16px;
+      border-radius: 0 0 10px 10px;
+      font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+      font-size: 0.88rem;
+      min-height: 110px;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre;
+      line-height: 1.55;
+    }
+    .cursor-mark {
+      display: inline-block;
+      background: #fbbf24;
+      color: #090d16;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+    .nl-mark {
+      color: #60a5fa;
+      font-size: 0.76rem;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>☕ Java'da Konsola Çıktı Verme: <code>print</code>, <code>println</code> ve <code>printf</code></h2>
+      <ul class="summary-list">
+        <li><code>System.out.print(...)</code>: Metni yazdırır ve imleci <strong>aynı satırda</strong> bırakır (yeni satıra geçmez).</li>
+        <li><code>System.out.println(...)</code>: Metni yazdırır ve ardından otomatik olarak <strong>yeni satıra (<code>\n</code>)</strong> geçer.</li>
+        <li><code>System.out.printf("biçim", değerler...)</code>: Biçimli çıktı üretir; <code>%s</code> (metin), <code>%d</code> (tam sayı), <code>%.2f</code> (2 ondalıklı sayı) kullanılır ve <strong>otomatik yeni satır eklemez</strong> (satır sonu için <code>%n</code> veya <code>\n</code> yazılır).</li>
+        <li>Kaçış karakterleri: <code>\n</code> yeni satır, <code>\t</code> sekme (tab) boşluğu ekler.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Çıktı Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="line-card">
+            <div class="line-card-head">
+              <span>1. Satır Komutu</span>
+              <span class="badge">Metin</span>
+            </div>
+            <div class="control-row">
+              <div class="control-group" style="margin-bottom:6px;">
+                <label for="m1">Metot</label>
+                <select id="m1">
+                  <option value="print">System.out.print</option>
+                  <option value="println" selected>System.out.println</option>
+                  <option value="printf">System.out.printf (%s)</option>
+                </select>
+              </div>
+              <div class="control-group" style="margin-bottom:6px;">
+                <label for="t1">Metin</label>
+                <input type="text" id="t1" value="Merhaba Java!">
+              </div>
+            </div>
+            <div class="escape-bar">
+              <button type="button" class="chip-btn" onclick="appendEscape('t1','\\n')">+ \n (Yeni Satır)</button>
+              <button type="button" class="chip-btn" onclick="appendEscape('t1','\\t')">+ \t (Sekme)</button>
+            </div>
+          </div>
+
+          <div class="line-card">
+            <div class="line-card-head">
+              <span>2. Satır Komutu</span>
+              <span class="badge">Metin / Etiket</span>
+            </div>
+            <div class="control-row">
+              <div class="control-group" style="margin-bottom:6px;">
+                <label for="m2">Metot</label>
+                <select id="m2">
+                  <option value="print" selected>System.out.print</option>
+                  <option value="println">System.out.println</option>
+                  <option value="printf">System.out.printf (%s)</option>
+                </select>
+              </div>
+              <div class="control-group" style="margin-bottom:6px;">
+                <label for="t2">Metin</label>
+                <input type="text" id="t2" value="Not Ortalaması:\t">
+              </div>
+            </div>
+            <div class="escape-bar">
+              <button type="button" class="chip-btn" onclick="appendEscape('t2','\\n')">+ \n (Yeni Satır)</button>
+              <button type="button" class="chip-btn" onclick="appendEscape('t2','\\t')">+ \t (Sekme)</button>
+            </div>
+          </div>
+
+          <div class="line-card">
+            <div class="line-card-head">
+              <span>3. Satır Komutu</span>
+              <span class="badge badge-success">Sayısal Değer</span>
+            </div>
+            <div class="control-row">
+              <div class="control-group" style="margin-bottom:6px;">
+                <label for="m3">Metot</label>
+                <select id="m3">
+                  <option value="print">System.out.print</option>
+                  <option value="println">System.out.println</option>
+                  <option value="printf" selected>System.out.printf (%.2f)</option>
+                </select>
+              </div>
+              <div class="control-group" style="margin-bottom:6px;">
+                <label for="num3">Ondalıklı Sayı</label>
+                <input type="number" id="num3" step="0.001" value="87.456">
+              </div>
+              <div class="control-group" style="margin-bottom:6px;">
+                <label for="fmt3">printf Biçimi</label>
+                <select id="fmt3">
+                  <option value="%.2f%n">%.2f%n (2 basamak + satır sonu)</option>
+                  <option value="%.1f">%.1f (1 basamak, satır sonu yok)</option>
+                  <option value="%8.2f%n">%8.2f%n (8 karakter sağa yaslı)</option>
+                  <option value="Puan: %.2f / 100%n">Puan: %.2f / 100%n</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="show-markers" checked>
+            <span>Konsolda imleç (<code>▮</code>) ve satır sonu (<code>↵</code>) işaretlerini göster</span>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-secondary" id="preset-same-btn">Örnek: Yan Yana print</button>
+            <button class="btn btn-secondary" id="preset-table-btn">Örnek: \t ile Tablo</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Merhaba.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="line-count-badge">Satır: 0</span>
+          </div>
+          <div class="raw-console" id="console"></div>
+
+          <div class="visual-box">
+            <div class="visual-title">🔎 Ne Oldu? (Adım Adım İmleç Davranışı)</div>
+            <div id="cursor-explain" style="font-size:0.88rem; color:var(--muted);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('0_1', '0.1 Java Giriş (print / println / printf)');
+
+    function appendEscape(inputId, esc) {
+      const el = document.getElementById(inputId);
+      el.value += esc;
+      updateAndRun();
+    }
+
+    function escapeForJavaString(str) {
+      return str.replace(/"/g, '\\"');
+    }
+
+    function interpretEscapes(str) {
+      let out = '';
+      for (let i = 0; i < str.length; i++) {
+        if (str[i] === '\\' && i + 1 < str.length) {
+          const next = str[i + 1];
+          if (next === 'n') { out += '\n'; i++; continue; }
+          if (next === 't') { out += '\t'; i++; continue; }
+          if (next === '\\') { out += '\\'; i++; continue; }
+          if (next === '"') { out += '"'; i++; continue; }
+        }
+        out += str[i];
+      }
+      return out;
+    }
+
+    function formatNumber(val, fmt) {
+      const n = Number.isFinite(val) ? val : 0;
+      if (fmt === '%.2f%n') return n.toFixed(2) + '\n';
+      if (fmt === '%.1f') return n.toFixed(1);
+      if (fmt === '%8.2f%n') return n.toFixed(2).padStart(8, ' ') + '\n';
+      if (fmt === 'Puan: %.2f / 100%n') return `Puan: ${n.toFixed(2)} / 100\n`;
+      return String(n);
+    }
+
+    function buildJavaCode() {
+      const m1 = document.getElementById('m1').value;
+      const t1 = escapeForJavaString(document.getElementById('t1').value);
+      const m2 = document.getElementById('m2').value;
+      const t2 = escapeForJavaString(document.getElementById('t2').value);
+      const m3 = document.getElementById('m3').value;
+      const num3 = document.getElementById('num3').value || '0';
+      const fmt3 = document.getElementById('fmt3').value;
+
+      const stmt1 = m1 === 'printf'
+        ? `        System.out.printf("%s", "${t1}");`
+        : `        System.out.${m1}("${t1}");`;
+
+      const stmt2 = m2 === 'printf'
+        ? `        System.out.printf("%s", "${t2}");`
+        : `        System.out.${m2}("${t2}");`;
+
+      let stmt3 = '';
+      if (m3 === 'printf') {
+        stmt3 = `        System.out.printf("${fmt3}", puan);`;
+      } else {
+        stmt3 = `        System.out.${m3}(puan);`;
+      }
+
+      return `public class Merhaba {
+    public static void main(String[] args) {
+        double puan = ${num3};
+
+${stmt1}
+${stmt2}
+${stmt3}
+    }
+}`;
+    }
+
+    function runSimulation() {
+      const m1 = document.getElementById('m1').value;
+      const t1 = interpretEscapes(document.getElementById('t1').value);
+      const m2 = document.getElementById('m2').value;
+      const t2 = interpretEscapes(document.getElementById('t2').value);
+      const m3 = document.getElementById('m3').value;
+      const num3 = parseFloat(document.getElementById('num3').value);
+      const fmt3 = document.getElementById('fmt3').value;
+      const showMarkers = document.getElementById('show-markers').checked;
+
+      let raw = '';
+      const steps = [];
+
+      // Line 1
+      raw += t1 + (m1 === 'println' ? '\n' : '');
+      steps.push(`1) <code>${m1}</code> çalıştı → ${m1 === 'println' ? 'yazdırdı ve alt satıra geçti.' : 'yazdırdı, imleç aynı satırda kaldı.'}`);
+
+      // Line 2
+      raw += t2 + (m2 === 'println' ? '\n' : '');
+      steps.push(`2) <code>${m2}</code> çalıştı → ${m2 === 'println' ? 'yazdırdı ve alt satıra geçti.' : 'yazdırdı, imleç aynı satırda kaldı.'}`);
+
+      // Line 3
+      const safeNum = Number.isFinite(num3) ? num3 : 0;
+      if (m3 === 'printf') {
+        raw += formatNumber(safeNum, fmt3);
+        steps.push(`3) <code>printf("${fmt3}", puan)</code> çalıştı → ${fmt3.includes('%n') ? 'biçimlendirip alt satıra geçti.' : 'biçimlendirdi, imleç aynı satırda kaldı.'}`);
+      } else {
+        raw += String(safeNum) + (m3 === 'println' ? '\n' : '');
+        steps.push(`3) <code>${m3}(puan)</code> çalıştı → ${m3 === 'println' ? 'sayıyı yazdırıp alt satıra geçti.' : 'sayıyı yazdırdı, imleç aynı satırda kaldı.'}`);
+      }
+
+      const consoleEl = document.getElementById('console');
+      if (showMarkers) {
+        const escaped = JavaApp.escapeHtml(raw)
+          .replace(/\n/g, '<span class="nl-mark">↵</span>\n');
+        consoleEl.innerHTML = escaped + '<span class="cursor-mark">▮ İMLEÇ</span>';
+      } else {
+        consoleEl.textContent = raw;
+      }
+
+      const lineCount = raw === '' ? 0 : raw.split('\n').length;
+      document.getElementById('line-count-badge').textContent = `Satır: ${lineCount}`;
+      document.getElementById('cursor-explain').innerHTML = steps.join('<br>');
+    }
+
+    function updateAndRun() {
+      JavaApp.setCode('java-code', buildJavaCode());
+      runSimulation();
+    }
+
+    ['m1', 't1', 'm2', 't2', 'm3', 'num3', 'fmt3', 'show-markers'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+      document.getElementById(id).addEventListener('change', updateAndRun);
+    });
+
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+
+    document.getElementById('preset-same-btn').addEventListener('click', () => {
+      document.getElementById('m1').value = 'print';
+      document.getElementById('t1').value = 'Java ';
+      document.getElementById('m2').value = 'print';
+      document.getElementById('t2').value = 'Skor = ';
+      document.getElementById('m3').value = 'println';
+      document.getElementById('num3').value = '100';
+      updateAndRun();
+    });
+
+    document.getElementById('preset-table-btn').addEventListener('click', () => {
+      document.getElementById('m1').value = 'println';
+      document.getElementById('t1').value = 'Ders\\tPuan';
+      document.getElementById('m2').value = 'print';
+      document.getElementById('t2').value = 'Java\\t';
+      document.getElementById('m3').value = 'printf';
+      document.getElementById('num3').value = '95.678';
+      document.getElementById('fmt3').value = '%.2f%n';
+      updateAndRun();
+    });
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '0_1', [
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki Java kodunun konsol çıktısı nasıl olur?',
+        code: 'System.out.print("Ali");\nSystem.out.print("Veli");\nSystem.out.println("Can");',
+        options: [
+          'Üç isim ayrı satırlarda yazılır',
+          'AliVeliCan (tek satırda bitişik)',
+          'Ali Veli Can (aralarında boşlukla)',
+          'AliVeli ilk satırda, Can ikinci satırda'
+        ],
+        answer: 1,
+        explanation: 'print() metodu ne boşluk ne de yeni satır ekler. İlk iki print() aynı satırda kalır, println("Can") ise aynı satırın devamına Can yazıp sonra alt satıra geçer.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodun konsola yazdırdığı tam çıktıyı yazın:',
+        code: 'double pi = 3.14159;\nSystem.out.printf("%.2f", pi);',
+        answer: ['3.14', '3,14'],
+        placeholder: 'Örn: 3.14',
+        explanation: '%.2f biçim belirleyicisi ondalıklı sayıyı virgülden sonra 2 basamağa yuvarlayarak yazdırır: 3.14.'
+      },
+      {
+        type: 'mcq',
+        question: 'Java programının çalışmaya başladığı zorunlu giriş metodu hangisidir?',
+        options: [
+          'public static void start(String[] args)',
+          'public static void main(String[] args)',
+          'public void Main()',
+          'static int main()'
+        ],
+        answer: 1,
+        explanation: 'JVM bir Java sınıfını çalıştırırken tam olarak public static void main(String[] args) metodunu arar.'
+      },
+      {
+        type: 'mcq',
+        question: 'Metin içinde bir alt satıra geçmek için hangi kaçış karakteri kullanılır?',
+        options: ['\\t', '\\n', '\\s', '/n'],
+        answer: 1,
+        explanation: '\\n (newline) yeni satıra geçer, \\t ise sekme (tab) boşluğu ekler.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.B Arayüzler (Interface)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .iface-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .iface-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #e0e7ff;
+      color: #3730a3;
+      border: 1px solid #a5b4fc;
+    }
+    .iface-pill.off {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #cbd5e1;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Arayüzler (<code>interface</code>)</h2>
+      <ul class="summary-list">
+        <li><strong>Interface (Arayüz)</strong>, bir sınıfın hangi yeteneklere (<em>CAN-DO</em>) sahip olacağını belirleyen saf bir sözleşmedir (<code>implements</code> ile uygulanır).</li>
+        <li>Bir sınıf yalnızca tek bir sınıftan <code>extends</code> edebilir; ancak <strong>birden fazla arayüzü aynı anda</strong> uygulayabilir: <code>class AkilliSaat implements BildirimAlabilir, AdimSayabilir</code>.</li>
+        <li>Java 8 ile birlikte arayüzlerde gövdeli <strong><code>default</code> metotlar</strong> tanımlanabilir; uygulayan sınıf isterse bu varsayılan metodu kullanır, isterse <code>@Override</code> eder.</li>
+        <li>Arayüzdeki alanlar örtük olarak <code>public static final</code> (sabit), gövdesiz metotlar ise <code>public abstract</code> kabul edilir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Çoklu <code>implements</code> &amp; <code>default</code> Metot Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label>AkilliSaat Sınıfının Uygulayacağı Arayüzler (<code>implements</code>)</label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-bildirim" checked>
+              <span><code>BildirimAlabilir</code> (bildirimGoster + default titret())</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-adim" checked>
+              <span><code>AdimSayabilir</code> (adimSay())</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-nabiz">
+              <span><code>NabizOlcebilir</code> (nabizOlc())</span>
+            </label>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-override-default">
+            <span><code>default void titret()</code> metodunu AkilliSaat içinde <code>@Override</code> et</span>
+          </label>
+
+          <div class="control-group" style="margin-top:10px;">
+            <label for="inp-msg">Bildirim Mesajı</label>
+            <input type="text" id="inp-msg" value="Yeni mesaj: Ders 14:00'te!">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">AkilliSaat Yetenekleri (CAN-DO)</div>
+            <div class="iface-pills" id="iface-pills"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Main.java</span>
+            <span class="badge">Multiple implements</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">Çalıştırıldı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>⚖️ Abstract Class vs Interface Canlı Karşılaştırma</h2>
+      <table class="trace-table">
+        <thead>
+          <tr>
+            <th>Özellik</th>
+            <th>Abstract Class (<code>extends</code>)</th>
+            <th>Interface (<code>implements</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Çoklu Kalıtım</td>
+            <td>Hayır (Tek sınıftan extends)</td>
+            <td>Evet (Birden fazla interface implements)</td>
+          </tr>
+          <tr>
+            <td>Kurucu (Constructor)</td>
+            <td>Var (super() ile çağrılır)</td>
+            <td>Yok (Nesne durumu tutmaz)</td>
+          </tr>
+          <tr>
+            <td>Alanlar (Fields)</td>
+            <td>private / protected / public olabilir</td>
+            <td>Sadece public static final (sabit)</td>
+          </tr>
+          <tr>
+            <td>Metotlar</td>
+            <td>Soyut + Somut metotlar</td>
+            <td>Soyut + default / static / private metotlar</td>
+          </tr>
+          <tr>
+            <td>İlişki Türü</td>
+            <td>IS-A (Ortak temel kimlik)</td>
+            <td>CAN-DO (Yetenek / Sözleşme)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_B', '5.B Arayüzler (Interface)');
+
+    const chkBildirim = document.getElementById('chk-bildirim');
+    const chkAdim = document.getElementById('chk-adim');
+    const chkNabiz = document.getElementById('chk-nabiz');
+    const chkOverDef = document.getElementById('chk-override-default');
+    const elMsg = document.getElementById('inp-msg');
+
+    function getState() {
+      return {
+        bildirim: chkBildirim.checked,
+        adim: chkAdim.checked,
+        nabiz: chkNabiz.checked,
+        overrideDef: chkOverDef.checked,
+        msg: elMsg.value.trim() || 'Bildirim'
+      };
+    }
+
+    function buildCode() {
+      const s = getState();
+      const ifaces = [];
+      if (s.bildirim) ifaces.push('BildirimAlabilir');
+      if (s.adim) ifaces.push('AdimSayabilir');
+      if (s.nabiz) ifaces.push('NabizOlcebilir');
+
+      const lines = [];
+      if (s.bildirim) {
+        lines.push(
+          'interface BildirimAlabilir {',
+          '    void bildirimGoster(String mesaj);',
+          '    default void titret() {',
+          '        System.out.println("  [default] Standart kısa titreşim: Vzzz!");',
+          '    }',
+          '}',
+          ''
+        );
+      }
+      if (s.adim) {
+        lines.push('interface AdimSayabilir {', '    int adimSay();', '}', '');
+      }
+      if (s.nabiz) {
+        lines.push('interface NabizOlcebilir {', '    int nabizOlc();', '}', '');
+      }
+
+      const implClause = ifaces.length > 0 ? ` implements ${ifaces.join(', ')}` : '';
+      lines.push(`class AkilliSaat${implClause} {`);
+      if (s.bildirim) {
+        lines.push(
+          '    @Override',
+          '    public void bildirimGoster(String mesaj) {',
+          '        System.out.println("⌚ Bildirim: " + mesaj);',
+          '        titret();',
+          '    }'
+        );
+        if (s.overrideDef) {
+          lines.push(
+            '    @Override',
+            '    public void titret() {',
+            '        System.out.println("  [@Override] AkıllıSaat çift titreşim: Vzzz-Vzzz!");',
+            '    }'
+          );
+        }
+      }
+      if (s.adim) {
+        lines.push('    @Override public int adimSay() { return 8420; }');
+      }
+      if (s.nabiz) {
+        lines.push('    @Override public int nabizOlc() { return 74; }');
+      }
+      if (ifaces.length === 0) {
+        lines.push('    // Hiç arayüz seçilmedi (sade saat)');
+      }
+      lines.push('}', '', 'public class Main {', '    public static void main(String[] args) {', '        AkilliSaat saat = new AkilliSaat();');
+
+      if (s.bildirim) lines.push(`        saat.bildirimGoster("${s.msg}");`);
+      if (s.adim) lines.push('        System.out.println("👟 Günlük Adım: " + saat.adimSay());');
+      if (s.nabiz) lines.push('        System.out.println("❤️ Nabız: " + saat.nabizOlc() + " bpm");');
+      if (ifaces.length === 0) lines.push('        System.out.println("Saat yalnızca zamanı gösteriyor.");');
+
+      lines.push('    }', '}');
+      return lines.join('\n');
+    }
+
+    function runSim() {
+      const s = getState();
+      chkOverDef.disabled = !s.bildirim;
+
+      document.getElementById('iface-pills').innerHTML = `
+        <span class="iface-pill ${s.bildirim ? '' : 'off'}">BildirimAlabilir</span>
+        <span class="iface-pill ${s.adim ? '' : 'off'}">AdimSayabilir</span>
+        <span class="iface-pill ${s.nabiz ? '' : 'off'}">NabizOlcebilir</span>
+      `;
+
+      JavaApp.consoleClear('console');
+      if (!s.bildirim && !s.adim && !s.nabiz) {
+        JavaApp.consoleLog('console', 'Saat yalnızca zamanı gösteriyor.', 'warn');
+        return;
+      }
+      if (s.bildirim) {
+        JavaApp.consoleLog('console', `⌚ Bildirim: ${s.msg}`, 'out');
+        if (s.overrideDef) {
+          JavaApp.consoleLog('console', '  [@Override] AkıllıSaat çift titreşim: Vzzz-Vzzz!', 'info');
+        } else {
+          JavaApp.consoleLog('console', '  [default] Standart kısa titreşim: Vzzz!', 'info');
+        }
+      }
+      if (s.adim) {
+        JavaApp.consoleLog('console', '👟 Günlük Adım: 8420', 'out');
+      }
+      if (s.nabiz) {
+        JavaApp.consoleLog('console', '❤️ Nabız: 74 bpm', 'out');
+      }
+    }
+
+    function update(run = true) {
+      JavaApp.setCode('java-code', buildCode());
+      if (run) runSim();
+    }
+
+    [chkBildirim, chkAdim, chkNabiz, chkOverDef].forEach(el => el.addEventListener('change', () => update(true)));
+    elMsg.addEventListener('input', () => update(false));
+    document.getElementById('run-btn').addEventListener('click', () => update(true));
+    update(true);
+
+    JavaApp.initQuiz('quiz-root', '5_B', [
+      {
+        type: 'mcq',
+        question: 'Bir Java sınıfı aynı anda kaç adet interface uygulayabilir (implements)?',
+        options: [
+          'En fazla 1 adet',
+          'En fazla 2 adet',
+          'İstediği kadar (virgülle ayırarak birden fazla)',
+          'Hiç uygulayamaz'
+        ],
+        answer: 2,
+        explanation: 'Java sınıflarda tekli extends, arayüzlerde ise çoklu implements desteği sunar.'
+      },
+      {
+        type: 'mcq',
+        question: 'Java 8 ile arayüzlere eklenen "default" metotların amacı nedir?',
+        options: [
+          'Metotları private yapmak',
+          'Arayüze varsayılan gövdeli metot ekleyerek mevcut uygulayıcı sınıfları kırmadan yeni yetenek kazandırmak',
+          'Arayüzlerden new ile nesne üretmek',
+          'Constructor tanımlamak'
+        ],
+        answer: 1,
+        explanation: 'default metotlar arayüz içinde varsayılan bir uygulama sunar; sınıflar isterse doğrudan kullanır isterse @Override eder.'
+      },
+      {
+        type: 'text',
+        question: 'Bir sınıfın bir arayüzü uygulaması için kullanılan Java anahtar kelimesi nedir?',
+        answer: 'implements',
+        placeholder: 'Anahtar kelime...',
+        explanation: 'Sınıflar arayüzleri implements anahtar kelimesi ile uygular (örn: class Saat implements AdimSayabilir).'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir interface içinde tanımlanan "int MAX_HIZ = 200;" değişkeni Java tarafından örtük olarak hangi niteleyicilerle kabul edilir?',
+        options: [
+          'private int',
+          'protected static int',
+          'public static final int',
+          'abstract int'
+        ],
+        answer: 2,
+        explanation: 'Arayüzlerdeki tüm alanlar otomatik olarak public static final (sabit) kabul edilir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

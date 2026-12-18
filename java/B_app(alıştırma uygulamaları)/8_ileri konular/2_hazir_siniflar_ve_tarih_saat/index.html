@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8.2 Hazır Sınıflar, BigDecimal &amp; java.time</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .cmp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 600px) { .cmp-grid { grid-template-columns: 1fr; } }
+    .cmp-box {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fff;
+      font-family: monospace;
+    }
+    .cmp-box.bad { border-color: var(--danger); background: #fef2f2; }
+    .cmp-box.good { border-color: var(--success); background: #f0fdf4; }
+    .cmp-val { font-size: 1.05rem; font-weight: 700; margin-top: 4px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>⏱️ Konu Özeti: BigDecimal ve Modern Tarih/Saat API (java.time)</h2>
+      <ul class="summary-list">
+        <li><strong><code>double</code> vs <code>BigDecimal</code>:</strong> <code>double</code> ikili (IEEE 754) kayan nokta kullandığı için <code>0.1 + 0.2 = 0.30000000000000004</code> gibi hassasiyet hataları üretir. Finansal ve kesin hesaplamalarda <code>new BigDecimal("0.1")</code> (String kurucusu!) kullanılır.</li>
+        <li><strong><code>LocalDate</code> (Değişmez / Immutable):</strong> <code>plusDays()</code>, <code>minusMonths()</code> gibi metotlar orijinal nesneyi değiştirmez, <strong>yeni</strong> bir <code>LocalDate</code> nesnesi döndürür.</li>
+        <li><strong><code>Period.between(baslangic, bitis)</code>:</strong> İki tarih arasındaki farkı yıl, ay ve gün cinsinden (örneğin yaş hesaplama) verir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: Hassasiyet &amp; <code>java.time</code> Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <h3>1. <code>double</code> vs <code>BigDecimal</code> Karşılaştırması</h3>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="decA">Sayı 1:</label>
+              <input type="text" id="decA" value="0.1">
+            </div>
+            <div class="control-group">
+              <label for="decB">Sayı 2:</label>
+              <input type="text" id="decB" value="0.2">
+            </div>
+            <div class="control-group">
+              <label for="decOp">İşlem:</label>
+              <select id="decOp">
+                <option value="add">Toplama (+)</option>
+                <option value="sub">Çıkarma (-)</option>
+                <option value="mul">Çarpma (*)</option>
+              </select>
+            </div>
+          </div>
+
+          <h3 style="margin-top:14px;">2. <code>LocalDate</code> &amp; <code>Period.between</code></h3>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="birthDate">Doğum Tarihi:</label>
+              <input type="date" id="birthDate" value="2002-05-14" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
+            </div>
+            <div class="control-group">
+              <label for="addDays">Eklenecek Gün (<code>plusDays</code>):</label>
+              <input type="number" id="addDays" value="45">
+            </div>
+            <div class="control-group">
+              <label for="subMonths">Çıkarılacak Ay (<code>minusMonths</code>):</label>
+              <input type="number" id="subMonths" value="2">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ Çalıştır</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Hassasiyet Karşılaştırması</div>
+            <div class="cmp-grid" id="cmpVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>TarihVeBigDecimalLab.java</span>
+            <span>java.math &amp; java.time</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">java.time</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('8_2', '8.2 Hazır Sınıflar, BigDecimal & java.time');
+
+    const decAEl = document.getElementById('decA');
+    const decBEl = document.getElementById('decB');
+    const decOpEl = document.getElementById('decOp');
+    const birthEl = document.getElementById('birthDate');
+    const addDaysEl = document.getElementById('addDays');
+    const subMonthsEl = document.getElementById('subMonths');
+    const cmpVisualEl = document.getElementById('cmpVisual');
+
+    // Exact decimal arithmetic for display
+    function exactDecimal(aStr, bStr, op) {
+      const parseScaled = s => {
+        const clean = s.trim().replace(',', '.');
+        if (!/^-?\d+(\.\d+)?$/.test(clean)) return { int: 0n, scale: 0 };
+        const neg = clean.startsWith('-');
+        const body = neg ? clean.slice(1) : clean;
+        const parts = body.split('.');
+        const frac = parts[1] || '';
+        const intVal = BigInt(parts[0] + frac) * (neg ? -1n : 1n);
+        return { int: intVal, scale: frac.length };
+      };
+      const A = parseScaled(aStr);
+      const B = parseScaled(bStr);
+      let resInt, resScale;
+      if (op === 'add' || op === 'sub') {
+        resScale = Math.max(A.scale, B.scale);
+        const aScaled = A.int * (10n ** BigInt(resScale - A.scale));
+        const bScaled = B.int * (10n ** BigInt(resScale - B.scale));
+        resInt = op === 'add' ? aScaled + bScaled : aScaled - bScaled;
+      } else {
+        resScale = A.scale + B.scale;
+        resInt = A.int * B.int;
+      }
+      const neg = resInt < 0n;
+      let digits = (neg ? -resInt : resInt).toString();
+      if (resScale === 0) return (neg ? '-' : '') + digits;
+      while (digits.length <= resScale) digits = '0' + digits;
+      const head = digits.slice(0, digits.length - resScale);
+      const tail = digits.slice(digits.length - resScale);
+      return (neg ? '-' : '') + head + '.' + tail;
+    }
+
+    function calcPeriod(startDate, endDate) {
+      let y = endDate.getFullYear() - startDate.getFullYear();
+      let m = endDate.getMonth() - startDate.getMonth();
+      let d = endDate.getDate() - startDate.getDate();
+      if (d < 0) {
+        m--;
+        const prevMonthDays = new Date(endDate.getFullYear(), endDate.getMonth(), 0).getDate();
+        d += prevMonthDays;
+      }
+      if (m < 0) {
+        y--;
+        m += 12;
+      }
+      return { y, m, d };
+    }
+
+    function fmtISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function buildCode() {
+      const a = decAEl.value.trim() || '0.1';
+      const b = decBEl.value.trim() || '0.2';
+      const op = decOpEl.value;
+      const sym = op === 'add' ? '+' : op === 'sub' ? '-' : '*';
+      const bdMethod = op === 'add' ? 'add' : op === 'sub' ? 'subtract' : 'multiply';
+      const bDate = birthEl.value || '2002-05-14';
+      const [by, bm, bd] = bDate.split('-').map(Number);
+      const plusD = parseInt(addDaysEl.value, 10) || 0;
+      const minusM = parseInt(subMonthsEl.value, 10) || 0;
+
+      return `import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.Period;
+
+public class TarihVeBigDecimalLab {
+    public static void main(String[] args) {
+        double dSonuc = ${a} ${sym} ${b};
+        BigDecimal bdSonuc = new BigDecimal("${a}").${bdMethod}(new BigDecimal("${b}"));
+        System.out.println("double sonucu:     " + dSonuc);
+        System.out.println("BigDecimal sonucu: " + bdSonuc);
+
+        LocalDate bugun = LocalDate.now();
+        LocalDate hedef = bugun.plusDays(${plusD}).minusMonths(${minusM});
+        System.out.println("Bugün: " + bugun + " -> Hedef: " + hedef);
+
+        LocalDate dogum = LocalDate.of(${by}, ${bm}, ${bd});
+        Period yas = Period.between(dogum, bugun);
+        System.out.println("Yaş: " + yas.getYears() + " yıl, " + yas.getMonths() + " ay, " + yas.getDays() + " gün");
+    }
+}`;
+    }
+
+    function runSim() {
+      const aStr = decAEl.value.trim() || '0.1';
+      const bStr = decBEl.value.trim() || '0.2';
+      const op = decOpEl.value;
+      const aNum = parseFloat(aStr) || 0;
+      const bNum = parseFloat(bStr) || 0;
+
+      const dRes = op === 'add' ? (aNum + bNum) : op === 'sub' ? (aNum - bNum) : (aNum * bNum);
+      const bdRes = exactDecimal(aStr, bStr, op);
+      const hasDrift = String(dRes) !== bdRes && Number(dRes).toString() !== Number(bdRes).toString();
+
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+
+      JavaApp.consoleLog('console', `double sonucu:     ${dRes}`, hasDrift ? 'err' : 'out');
+      JavaApp.consoleLog('console', `BigDecimal sonucu: ${bdRes}`, 'out');
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const plusD = parseInt(addDaysEl.value, 10) || 0;
+      const minusM = parseInt(subMonthsEl.value, 10) || 0;
+
+      const target = new Date(today.getTime());
+      target.setDate(target.getDate() + plusD);
+      target.setMonth(target.getMonth() - minusM);
+
+      JavaApp.consoleLog('console', `Bugün: ${fmtISO(today)} -> Hedef: ${fmtISO(target)}`, 'info');
+
+      const bParts = (birthEl.value || '2002-05-14').split('-').map(Number);
+      const birth = new Date(bParts[0], bParts[1] - 1, bParts[2]);
+      const p = calcPeriod(birth, today);
+      JavaApp.consoleLog('console', `Yaş: ${p.y} yıl, ${p.m} ay, ${p.d} gün`, 'info');
+
+      cmpVisualEl.innerHTML = `
+        <div class="cmp-box ${hasDrift ? 'bad' : ''}">
+          <div><strong>double (IEEE 754)</strong></div>
+          <div class="cmp-val">${dRes}</div>
+          <small style="color:${hasDrift ? 'var(--danger)' : 'var(--muted)'};">
+            ${hasDrift ? '⚠️ İkili yuvarlama hatası oluştu!' : 'Bu değerlerde sapma görülmedi.'}
+          </small>
+        </div>
+        <div class="cmp-box good">
+          <div><strong>BigDecimal (String kurucu)</strong></div>
+          <div class="cmp-val">${bdRes}</div>
+          <small style="color:var(--success);">✅ Tam ondalık hassasiyet</small>
+        </div>
+      `;
+    }
+
+    [decAEl, decBEl, decOpEl, birthEl, addDaysEl, subMonthsEl].forEach(el => {
+      el.addEventListener('input', runSim);
+      el.addEventListener('change', runSim);
+    });
+    document.getElementById('runBtn').addEventListener('click', runSim);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      decAEl.value = '0.1';
+      decBEl.value = '0.2';
+      decOpEl.value = 'add';
+      birthEl.value = '2002-05-14';
+      addDaysEl.value = '45';
+      subMonthsEl.value = '2';
+      runSim();
+    });
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '8_2', [
+      {
+        type: 'mcq',
+        question: 'Parasal (finansal) hesaplamalarda BigDecimal oluştururken hangi kurucu (constructor) tercih edilmelidir?',
+        options: [
+          'new BigDecimal(0.1) — double kurucusu',
+          'new BigDecimal("0.1") — String kurucusu',
+          'new BigDecimal(0.1f) — float kurucusu',
+          'Hepsi tamamen aynı hassasiyeti verir'
+        ],
+        answer: 1,
+        explanation: 'new BigDecimal(0.1) double değerin ikili hatasını içeri taşır; kesin değer için mutlaka String kurucusu ("0.1") veya BigDecimal.valueOf(0.1) kullanılmalıdır.'
+      },
+      {
+        type: 'mcq',
+        question: 'LocalDate d = LocalDate.of(2026, 1, 10); d.plusDays(5); System.out.println(d); kodu ne yazdırır?',
+        options: [
+          '2026-01-15',
+          '2026-01-10',
+          '2026-06-10',
+          'Derleme hatası verir'
+        ],
+        answer: 1,
+        explanation: 'LocalDate değişmez (immutable) bir sınıftır! d.plusDays(5) yeni bir nesne döndürür; tekrar d\'ye atanmadığı için d değişmez (2026-01-10).'
+      },
+      {
+        type: 'text',
+        question: 'İki LocalDate arasındaki farkı yıl, ay ve gün olarak hesaplamak için kullanılan java.time sınıfının adı nedir?',
+        placeholder: 'örn. Period',
+        answer: 'period',
+        explanation: 'Period.between(tarih1, tarih2) iki tarih arasındaki yıl/ay/gün farkını hesaplar (saat/saniye için Duration kullanılır).'
+      },
+      {
+        type: 'mcq',
+        question: 'Java\'da System.out.println(0.1 + 0.2 == 0.3); ifadesinin çıktısı nedir?',
+        options: ['true', 'false', '0.3', 'ArithmeticException'],
+        answer: 1,
+        explanation: 'IEEE 754 ikili temsil nedeniyle 0.1 + 0.2 değeri 0.30000000000000004 olur ve 0.3\'e eşit değildir (false).'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.6 Iterator, Comparable &amp; Collections</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .iter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .iter-cell {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 2px solid var(--primary);
+      background: #fff;
+      font-family: monospace;
+      font-weight: 700;
+    }
+    .iter-cell.removed {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: #991b1b;
+      text-decoration: line-through;
+    }
+    .iter-cell.kept {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: #166534;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🔁 Konu Özeti: Iterator ve Collections Yardımcı Sınıfı</h2>
+      <ul class="summary-list">
+        <li><strong>ConcurrentModificationException:</strong> <code>for-each</code> döngüsüyle bir koleksiyonu gezerken doğrudan <code>liste.remove(...)</code> çağırmak yapısal değişiklik algılamasına (<em>fail-fast</em>) takılır ve hata fırlatır.</li>
+        <li><strong>Güvenli Silme (<code>Iterator.remove()</code>):</strong> Döngü sırasında eleman silmek için <code>Iterator</code> kullanıp <code>it.remove()</code> çağrılmalıdır (veya Java 8+ <code>removeIf(...)</code>).</li>
+        <li><strong>Collections Yardımcı Metotları:</strong> <code>Collections.sort(list)</code> (sıralama), <code>Collections.reverse(list)</code> (ters çevirme), <code>Collections.shuffle(list)</code> (karıştırma), <code>min/max</code>.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: Güvenli Silme &amp; Collections Araçları</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="numsInput">Başlangıç Sayı Listesi (virgülle ayırın):</label>
+            <input type="text" id="numsInput" value="40, 15, 8, 23, 4, 16">
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="modeSelect">Silme Yöntemi (10'dan büyükleri veya çiftleri sil):</label>
+              <select id="modeSelect">
+                <option value="foreach">❌ for-each içinde liste.remove() (Hatalı)</option>
+                <option value="iterator">✅ Iterator ile it.remove() (Güvenli)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="condSelect">Silme Koşulu:</label>
+              <select id="condSelect">
+                <option value="even">Çift sayıları sil (n % 2 == 0)</option>
+                <option value="gt15">15'ten büyükleri sil (n &gt; 15)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runRemoveBtn">▶️ Silme Kodunu Çalıştır</button>
+            <button class="btn btn-success" id="sortBtn">⬆️ sort()</button>
+            <button class="btn btn-warn" id="reverseBtn">🔁 reverse()</button>
+            <button class="btn btn-secondary" id="shuffleBtn">🎲 shuffle()</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Liste Durumu Görünümü</div>
+            <div class="iter-row" id="iterVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>IteratorLab.java</span>
+            <span>Iterator &amp; Collections</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge" id="statusBadge">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('6_6', '6.6 Iterator, Comparable & Collections');
+
+    const numsInputEl = document.getElementById('numsInput');
+    const modeSelectEl = document.getElementById('modeSelect');
+    const condSelectEl = document.getElementById('condSelect');
+    const iterVisualEl = document.getElementById('iterVisual');
+    const statusBadgeEl = document.getElementById('statusBadge');
+
+    let currentList = [40, 15, 8, 23, 4, 16];
+    let lastAction = 'remove';
+
+    function parseNums() {
+      const parsed = numsInputEl.value.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !Number.isNaN(n));
+      return parsed.length ? parsed : [40, 15, 8, 23, 4, 16];
+    }
+
+    function condCheck(n) {
+      return condSelectEl.value === 'even' ? (n % 2 === 0) : (n > 15);
+    }
+
+    function condJavaExpr() {
+      return condSelectEl.value === 'even' ? 'n % 2 == 0' : 'n > 15';
+    }
+
+    function buildRemoveCode(list) {
+      const mode = modeSelectEl.value;
+      const expr = condJavaExpr();
+      let code = `import java.util.*;\n\n`;
+      code += `public class IteratorLab {\n`;
+      code += `    public static void main(String[] args) {\n`;
+      code += `        List<Integer> sayilar = new ArrayList<>(Arrays.asList(${list.join(', ')}));\n\n`;
+      if (mode === 'foreach') {
+        code += `        // HATALI YÖNTEM: for-each içinde doğrudan liste.remove()\n`;
+        code += `        for (Integer n : sayilar) {\n`;
+        code += `            if (${expr}) {\n`;
+        code += `                sayilar.remove(n); // ConcurrentModificationException!\n`;
+        code += `            }\n`;
+        code += `        }\n`;
+      } else {
+        code += `        // GÜVENLİ YÖNTEM: Iterator.remove()\n`;
+        code += `        Iterator<Integer> it = sayilar.iterator();\n`;
+        code += `        while (it.hasNext()) {\n`;
+        code += `            Integer n = it.next();\n`;
+        code += `            if (${expr}) {\n`;
+        code += `                it.remove(); // Güvenli silme\n`;
+        code += `            }\n`;
+        code += `        }\n`;
+      }
+      code += `        System.out.println("Sonuç: " + sayilar);\n`;
+      code += `    }\n}`;
+      return code;
+    }
+
+    function buildCollectionsCode(op, beforeList) {
+      let code = `import java.util.*;\n\n`;
+      code += `public class IteratorLab {\n`;
+      code += `    public static void main(String[] args) {\n`;
+      code += `        List<Integer> sayilar = new ArrayList<>(Arrays.asList(${beforeList.join(', ')}));\n`;
+      code += `        Collections.${op}(sayilar);\n`;
+      code += `        System.out.println("Sonuç: " + sayilar);\n`;
+      code += `    }\n}`;
+      return code;
+    }
+
+    function runRemove() {
+      lastAction = 'remove';
+      const orig = parseNums();
+      currentList = orig.slice();
+      const mode = modeSelectEl.value;
+
+      JavaApp.setCode('java-code', buildRemoveCode(orig));
+      JavaApp.consoleClear('console');
+
+      if (mode === 'foreach') {
+        const firstHit = orig.find(condCheck);
+        if (firstHit !== undefined) {
+          statusBadgeEl.className = 'badge badge-danger';
+          statusBadgeEl.textContent = 'Exception!';
+          JavaApp.consoleLog('console', `İlk eşleşen eleman (${firstHit}) silindi ancak modCount değişti!`, 'warn');
+          JavaApp.consoleLog('console', `Exception in thread "main" java.util.ConcurrentModificationException`, 'err');
+          JavaApp.consoleLog('console', `    at java.base/java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1013)`, 'err');
+          JavaApp.consoleLog('console', `💡 Çözüm: Iterator kullanıp it.remove() metodunu çağırın.`, 'info');
+
+          iterVisualEl.innerHTML = orig.map(n => `
+            <div class="iter-cell ${n === firstHit ? 'removed' : ''}">${n}</div>
+          `).join('');
+          return;
+        }
+      }
+
+      const kept = [];
+      const removed = [];
+      orig.forEach(n => {
+        if (condCheck(n)) removed.push(n);
+        else kept.push(n);
+      });
+      currentList = kept;
+      statusBadgeEl.className = 'badge badge-success';
+      statusBadgeEl.textContent = 'Güvenli Tamamlandı';
+      JavaApp.consoleLog('console', `Silinen elemanlar: [${removed.join(', ')}]`, 'warn');
+      JavaApp.consoleLog('console', `Sonuç: [${kept.join(', ')}]`, 'out');
+
+      iterVisualEl.innerHTML = orig.map(n => `
+        <div class="iter-cell ${condCheck(n) ? 'removed' : 'kept'}">${n}</div>
+      `).join('');
+    }
+
+    function runCollectionOp(op) {
+      lastAction = op;
+      const before = currentList.length ? currentList.slice() : parseNums();
+      const after = before.slice();
+      if (op === 'sort') after.sort((a, b) => a - b);
+      else if (op === 'reverse') after.reverse();
+      else if (op === 'shuffle') {
+        for (let i = after.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [after[i], after[j]] = [after[j], after[i]];
+        }
+      }
+      currentList = after;
+      numsInputEl.value = after.join(', ');
+      JavaApp.setCode('java-code', buildCollectionsCode(op, before));
+      JavaApp.consoleClear('console');
+      statusBadgeEl.className = 'badge badge-success';
+      statusBadgeEl.textContent = `Collections.${op}()`;
+      JavaApp.consoleLog('console', `Önce: [${before.join(', ')}]`, 'info');
+      JavaApp.consoleLog('console', `Collections.${op}(sayilar) sonrası: [${after.join(', ')}]`, 'out');
+      iterVisualEl.innerHTML = after.map(n => `<div class="iter-cell kept">${n}</div>`).join('');
+    }
+
+    numsInputEl.addEventListener('input', () => JavaApp.setCode('java-code', buildRemoveCode(parseNums())));
+    modeSelectEl.addEventListener('change', runRemove);
+    condSelectEl.addEventListener('change', runRemove);
+    document.getElementById('runRemoveBtn').addEventListener('click', runRemove);
+    document.getElementById('sortBtn').addEventListener('click', () => runCollectionOp('sort'));
+    document.getElementById('reverseBtn').addEventListener('click', () => runCollectionOp('reverse'));
+    document.getElementById('shuffleBtn').addEventListener('click', () => runCollectionOp('shuffle'));
+
+    runRemove();
+
+    JavaApp.initQuiz('quiz-root', '6_6', [
+      {
+        type: 'mcq',
+        question: 'for-each döngüsü ile bir ArrayList gezilirken doğrudan list.remove() çağrıldığında hangi istisna oluşur?',
+        options: [
+          'NullPointerException',
+          'ConcurrentModificationException',
+          'IndexOutOfBoundsException',
+          'UnsupportedOperationException'
+        ],
+        answer: 1,
+        explanation: 'Fail-fast iteratörler, döngü sırasında koleksiyonun dışarıdan değiştirildiğini fark ettiğinde ConcurrentModificationException fırlatır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir döngü içinde güvenli eleman silmek için hangi yöntem kullanılmalıdır?',
+        options: [
+          'Iterator üzerinden it.remove() veya list.removeIf(...)',
+          'for-each içinde list.remove()',
+          'System.gc() çağırmak',
+          'list.clear() çağırmak'
+        ],
+        answer: 0,
+        explanation: 'Iterator.remove() dahili modCount değerini senkronize tutar; Java 8+ ile list.removeIf() de güvenlidir.'
+      },
+      {
+        type: 'text',
+        question: 'Bir Listeyi doğal (küçükten büyüğe) sıraya sokmak için kullanılan Collections metodunun adı nedir?',
+        placeholder: 'örn. sort',
+        answer: ['sort', 'sort()', 'collections.sort', 'collections.sort()'],
+        explanation: 'Collections.sort(liste) metodu listeyi küçükten büyüğe (Comparable düzeninde) sıralar.'
+      },
+      {
+        type: 'mcq',
+        question: 'Collections.reverse([3, 1, 2]) çağrısından sonra liste ne olur?',
+        options: [
+          '[3, 2, 1]',
+          '[2, 1, 3]',
+          '[1, 2, 3]',
+          '[1, 3, 2]'
+        ],
+        answer: 1,
+        explanation: 'Collections.reverse() sıralama yapmaz, yalnızca mevcut sırayı tersine çevirir: [3, 1, 2] -> [2, 1, 3].'
+      }
+    ]);
+  </script>
+</body>
+</html>

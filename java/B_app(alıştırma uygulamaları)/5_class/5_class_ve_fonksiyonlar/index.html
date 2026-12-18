@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.5 Nesnelerin Metotlara Aktarılması</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .ref-diagram {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 680px) { .ref-diagram { grid-template-columns: 1fr; } }
+    .ref-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+    }
+    .ref-card.changed {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+    .ref-card.returned {
+      border-color: #7c3aed;
+      background: #f5f3ff;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Nesnelerin Metotlara Aktarılması ve Döndürülmesi</h2>
+      <ul class="summary-list">
+        <li>Java'da her parametre <strong>pass-by-value</strong> (değerle aktarım) ile geçer. Nesne gönderildiğinde kopyalanan şey nesnenin kendisi değil, <strong>referans adresidir</strong>.</li>
+        <li>Bu nedenle metot içinde parametrenin alanlarını değiştirmek (<code>u.fiyat = ...</code>) <strong>orijinal nesneyi değiştirir</strong> çünkü her iki referans aynı Heap nesnesini gösterir.</li>
+        <li>Ancak metot içinde parametreye <code>u = new Urun(...)</code> ile yeni bir nesne atanırsa yalnızca yerel kopya referans değişir; <strong>çağıran taraftaki orijinal referans etkilenmez</strong>.</li>
+        <li>Metotlar dönüş tipi olarak bir sınıf adı kullanarak (<code>Urun indirimliKopya(...)</code>) yeni bir nesne üretip <code>return</code> edebilir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Nesne Parametre &amp; Return Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="scenario">Senaryo Seçimi</label>
+            <select id="scenario">
+              <option value="mutate">1) Alan Değiştir (zamYap): Orijinal nesne etkilenir</option>
+              <option value="reassign">2) Parametreye new Ata (yenile): Orijinal referans değişmez!</option>
+              <option value="returnObj">3) Metottan Nesne Döndür (return new Urun): Yeni kopya oluşur</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="inp-ad">Ürün Adı</label>
+              <input type="text" id="inp-ad" value="Klavye">
+            </div>
+            <div class="control-group">
+              <label for="inp-fiyat">Başlangıç Fiyatı (TL)</label>
+              <input type="number" id="inp-fiyat" value="1000" min="10" step="50">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="inp-oran">Değişim Oranı (%)</label>
+            <input type="number" id="inp-oran" value="20" min="5" max="90" step="5">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Metot Çağrısı Öncesi vs Sonrası (Heap Durumu)</div>
+            <div class="ref-diagram" id="ref-diagram"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Main.java</span>
+            <span class="badge">Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_5', '5.5 Nesnelerin Metotlara Aktarılması');
+
+    const elScenario = document.getElementById('scenario');
+    const elAd = document.getElementById('inp-ad');
+    const elFiyat = document.getElementById('inp-fiyat');
+    const elOran = document.getElementById('inp-oran');
+
+    function getVals() {
+      return {
+        sc: elScenario.value,
+        ad: elAd.value.trim() || 'Ürün',
+        fiyat: Math.max(1, parseFloat(elFiyat.value) || 1000),
+        oran: Math.max(1, Math.min(95, parseFloat(elOran.value) || 20))
+      };
+    }
+
+    function buildCode() {
+      const { sc, ad, fiyat, oran } = getVals();
+      const cls = [
+        'class Urun {',
+        '    String ad;',
+        '    double fiyat;',
+        '    Urun(String ad, double fiyat) {',
+        '        this.ad = ad;',
+        '        this.fiyat = fiyat;',
+        '    }',
+        '}',
+        '',
+        'public class Main {'
+      ];
+
+      if (sc === 'mutate') {
+        cls.push(
+          '    // Aynı Heap nesnesinin alanını değiştirir',
+          '    static void zamYap(Urun u, double yuzde) {',
+          '        u.fiyat = u.fiyat * (1 + yuzde / 100.0);',
+          '    }',
+          '',
+          '    public static void main(String[] args) {',
+          `        Urun u1 = new Urun("${ad}", ${fiyat.toFixed(1)});`,
+          '        System.out.println("Önce : " + u1.ad + " = " + u1.fiyat + " TL");',
+          `        zamYap(u1, ${oran});`,
+          '        System.out.println("Sonra: " + u1.ad + " = " + u1.fiyat + " TL");',
+          '    }'
+        );
+      } else if (sc === 'reassign') {
+        cls.push(
+          '    // Parametreye new atamak sadece yerel referansı değiştirir!',
+          '    static void yenile(Urun u) {',
+          '        u = new Urun("Yeni " + u.ad, 9999.0);',
+          '        System.out.println("Metot içi: " + u.ad + " = " + u.fiyat + " TL");',
+          '    }',
+          '',
+          '    public static void main(String[] args) {',
+          `        Urun u1 = new Urun("${ad}", ${fiyat.toFixed(1)});`,
+          '        yenile(u1);',
+          '        System.out.println("main içi : " + u1.ad + " = " + u1.fiyat + " TL");',
+          '    }'
+        );
+      } else {
+        cls.push(
+          '    // Orijinali bozmadan yeni bir Urun nesnesi return eder',
+          '    static Urun indirimliKopya(Urun kaynak, double yuzde) {',
+          '        double yeniFiyat = kaynak.fiyat * (1 - yuzde / 100.0);',
+          '        return new Urun(kaynak.ad + " (İndirimli)", yeniFiyat);',
+          '    }',
+          '',
+          '    public static void main(String[] args) {',
+          `        Urun u1 = new Urun("${ad}", ${fiyat.toFixed(1)});`,
+          `        Urun u2 = indirimliKopya(u1, ${oran});`,
+          '        System.out.println("Orijinal: " + u1.ad + " = " + u1.fiyat + " TL");',
+          '        System.out.println("Dönen   : " + u2.ad + " = " + u2.fiyat + " TL");',
+          '        System.out.println("Aynı nesne mi? " + (u1 == u2));',
+          '    }'
+        );
+      }
+
+      cls.push('}');
+      return cls.join('\n');
+    }
+
+    function runSim() {
+      const { sc, ad, fiyat, oran } = getVals();
+      const diag = document.getElementById('ref-diagram');
+      JavaApp.consoleClear('console');
+
+      if (sc === 'mutate') {
+        const yeni = fiyat * (1 + oran / 100.0);
+        JavaApp.consoleLog('console', `Önce : ${ad} = ${fiyat.toFixed(1)} TL`, 'out');
+        JavaApp.consoleLog('console', `Sonra: ${ad} = ${yeni.toFixed(1)} TL`, 'out');
+        JavaApp.consoleLog('console', '// u1 ve u aynı adresi (0x10A0) gösterdiği için u1.fiyat değişti!', 'info');
+        diag.innerHTML = `
+          <div class="ref-card">
+            <strong>Önce (u1 ➔ 0x10A0)</strong><br>ad: "${JavaApp.escapeHtml(ad)}"<br>fiyat: ${fiyat.toFixed(1)} TL
+          </div>
+          <div class="ref-card changed">
+            <strong>Sonra (u1 &amp; u ➔ 0x10A0)</strong><br>ad: "${JavaApp.escapeHtml(ad)}"<br>fiyat: <strong>${yeni.toFixed(1)} TL</strong>
+          </div>
+        `;
+      } else if (sc === 'reassign') {
+        JavaApp.consoleLog('console', `Metot içi: Yeni ${ad} = 9999.0 TL`, 'out');
+        JavaApp.consoleLog('console', `main içi : ${ad} = ${fiyat.toFixed(1)} TL`, 'out');
+        JavaApp.consoleLog('console', '// Parametre u yeni adrese (0x20B4) bağlandı, main içindeki u1 hâlâ 0x10A0!', 'warn');
+        diag.innerHTML = `
+          <div class="ref-card">
+            <strong>main::u1 ➔ 0x10A0 (Değişmedi)</strong><br>ad: "${JavaApp.escapeHtml(ad)}"<br>fiyat: ${fiyat.toFixed(1)} TL
+          </div>
+          <div class="ref-card returned">
+            <strong>yerel u ➔ 0x20B4 (Yeni Nesne)</strong><br>ad: "Yeni ${JavaApp.escapeHtml(ad)}"<br>fiyat: 9999.0 TL
+          </div>
+        `;
+      } else {
+        const yeni = fiyat * (1 - oran / 100.0);
+        JavaApp.consoleLog('console', `Orijinal: ${ad} = ${fiyat.toFixed(1)} TL`, 'out');
+        JavaApp.consoleLog('console', `Dönen   : ${ad} (İndirimli) = ${yeni.toFixed(1)} TL`, 'out');
+        JavaApp.consoleLog('console', 'Aynı nesne mi? false', 'info');
+        diag.innerHTML = `
+          <div class="ref-card">
+            <strong>u1 ➔ 0x10A0 (Korundu)</strong><br>ad: "${JavaApp.escapeHtml(ad)}"<br>fiyat: ${fiyat.toFixed(1)} TL
+          </div>
+          <div class="ref-card returned">
+            <strong>u2 ➔ 0x30C8 (return edildi)</strong><br>ad: "${JavaApp.escapeHtml(ad)} (İndirimli)"<br>fiyat: <strong>${yeni.toFixed(1)} TL</strong>
+          </div>
+        `;
+      }
+    }
+
+    function update(run = true) {
+      JavaApp.setCode('java-code', buildCode());
+      if (run) runSim();
+    }
+
+    [elScenario, elAd, elFiyat, elOran].forEach(el => {
+      el.addEventListener('input', () => update(false));
+      el.addEventListener('change', () => update(true));
+    });
+    document.getElementById('run-btn').addEventListener('click', () => update(true));
+    update(true);
+
+    JavaApp.initQuiz('quiz-root', '5_5', [
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'class Kutu { int deger = 10; }\nstatic void degistir(Kutu k) { k.deger = 50; }\n// main:\nKutu x = new Kutu();\ndegistir(x);\nSystem.out.println(x.deger);',
+        options: ['10', '50', '0', 'Derleme hatası'],
+        answer: 1,
+        explanation: 'k ve x aynı Heap nesnesini gösterdiği için k.deger = 50 ataması x.deger değerini de 50 yapar.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'class Kutu { int deger = 10; }\nstatic void sifirla(Kutu k) { k = new Kutu(); k.deger = 99; }\n// main:\nKutu x = new Kutu();\nsifirla(x);\nSystem.out.println(x.deger);',
+        options: ['99', '10', '0', 'NullPointerException'],
+        answer: 1,
+        explanation: 'Java pass-by-value çalışır. k = new Kutu() yalnızca yerel k parametresinin adresini değiştirir, x hâlâ eski nesneyi (deger=10) gösterir.'
+      },
+      {
+        type: 'text',
+        question: 'Bir metottan yeni oluşturulan bir Ogrenci nesnesini çağıran yere geri göndermek için hangi anahtar kelime kullanılır?',
+        answer: 'return',
+        placeholder: 'Anahtar kelime...',
+        explanation: 'return deyimi ile herhangi bir sınıf tipindeki nesne referansı metottan döndürülebilir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir metot orijinal nesneyi bozmadan değiştirilmiş bir sürüm üretmek istiyorsa en doğru yaklaşım hangisidir?',
+        options: [
+          'Parametrenin alanlarını doğrudan değiştirmek',
+          'Yeni bir nesne oluşturup return etmek',
+          'Tüm alanları static yapmak',
+          'Parametreye null atamak'
+        ],
+        answer: 1,
+        explanation: 'Yeni bir nesne oluşturup return etmek (immutability/kopya yaklaşımı) yan etkileri önler ve orijinal nesneyi korur.'
+      }
+    ]);
+  </script>
+</body>
+</html>

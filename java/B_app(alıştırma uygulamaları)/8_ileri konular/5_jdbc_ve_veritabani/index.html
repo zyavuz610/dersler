@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8.5 JDBC, PreparedStatement &amp; Transaction</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .sql-preview {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.84rem;
+      word-break: break-all;
+      margin-bottom: 10px;
+    }
+    .sql-danger { color: #fca5a5; font-weight: 700; }
+    .sql-safe { color: #86efac; font-weight: 700; }
+    .acct-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .acct-box {
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #fff;
+      font-family: monospace;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🗄️ Konu Özeti: JDBC, PreparedStatement ve Transaction</h2>
+      <ul class="summary-list">
+        <li><strong>SQL Injection (<code>Statement</code> Tehlikesi):</strong> Kullanıcı girdisi SQL metnine <code>+</code> ile birleştirilirse, saldırgan <code>admin' --</code> yazarak şifre kontrolünü yorum satırına çevirip yetkisiz giriş yapabilir.</li>
+        <li><strong><code>PreparedStatement</code> (Güvenli):</strong> SQL şablonu <code>?</code> yer tutucularıyla önceden derlenir; kullanıcı girdisi yalnızca <em>veri</em> olarak bağlanır, asla SQL komutu olarak çalıştırılmaz.</li>
+        <li><strong>Transaction (<code>commit</code> / <code>rollback</code>):</strong> <code>conn.setAutoCommit(false)</code> ile başlatılan para transferi gibi çok adımlı işlemlerde hata çıkarsa <code>rollback()</code> tüm değişiklikleri geri alır (ACID — Atomiklik).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: SQL Injection &amp; Transaction Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <h3>1. Giriş Ekranı (Statement vs PreparedStatement)</h3>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="userIn">Kullanıcı Adı:</label>
+              <input type="text" id="userIn" value="admin' --">
+            </div>
+            <div class="control-group">
+              <label for="passIn">Şifre:</label>
+              <input type="text" id="passIn" value="yanlis123">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="stmtMode">JDBC Sorgu Yöntemi:</label>
+            <select id="stmtMode">
+              <option value="stmt">❌ Statement (String Birleştirme — GÜVENSİZ)</option>
+              <option value="prep">✅ PreparedStatement (? Parametreli — GÜVENLİ)</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="loginBtn">🔐 Sorguyu Çalıştır</button>
+            <button class="btn btn-danger" id="injectPresetBtn">💉 SQLi Dene (admin' --)</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Veritabanına Giden SQL &amp; Transaction (Havale)</div>
+            <div class="sql-preview" id="sqlPreview"></div>
+
+            <div style="font-size:0.82rem;font-weight:700;color:var(--muted);margin-top:8px;">
+              2. Banka Havale Transaction (Ali → Veli: 500 TL):
+            </div>
+            <div class="acct-row" id="acctVisual"></div>
+            <div class="btn-row">
+              <button class="btn btn-success" id="commitBtn">✅ Transfer + commit()</button>
+              <button class="btn btn-warn" id="rollbackBtn">↩️ Hata Çıktı + rollback()</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>JdbcLab.java</span>
+            <span>java.sql (JDBC)</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Veritabanı / Konsol Çıktısı</span>
+            <span class="badge" id="statusBadge">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('8_5', '8.5 JDBC, PreparedStatement & Transaction');
+
+    const userEl = document.getElementById('userIn');
+    const passEl = document.getElementById('passIn');
+    const modeEl = document.getElementById('stmtMode');
+    const sqlPreviewEl = document.getElementById('sqlPreview');
+    const acctVisualEl = document.getElementById('acctVisual');
+    const statusBadgeEl = document.getElementById('statusBadge');
+
+    let aliBal = 1000;
+    let veliBal = 500;
+
+    function renderAccounts() {
+      acctVisualEl.innerHTML = `
+        <div class="acct-box"><strong>Ali Hesabı</strong><br>${aliBal} TL</div>
+        <div class="acct-box"><strong>Veli Hesabı</strong><br>${veliBal} TL</div>
+      `;
+    }
+
+    function buildLoginCode() {
+      const u = userEl.value.replace(/"/g, '\\"');
+      const p = passEl.value.replace(/"/g, '\\"');
+      if (modeEl.value === 'stmt') {
+        return `// ❌ GÜVENSİZ: Statement + String birleştirme
+String user = "${u}";
+String pass = "${p}";
+String sql = "SELECT * FROM users WHERE username = '" + user + "' AND password = '" + pass + "'";
+Statement st = conn.createStatement();
+ResultSet rs = st.executeQuery(sql);
+if (rs.next()) {
+    System.out.println("Giriş BAŞARILI: " + rs.getString("username"));
+} else {
+    System.out.println("Giriş REDDEDİLDİ.");
+}`;
+      }
+      return `// ✅ GÜVENLİ: PreparedStatement + ? parametreleri
+String user = "${u}";
+String pass = "${p}";
+String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
+PreparedStatement ps = conn.prepareStatement(sql);
+ps.setString(1, user);
+ps.setString(2, pass);
+ResultSet rs = ps.executeQuery();
+if (rs.next()) {
+    System.out.println("Giriş BAŞARILI: " + rs.getString("username"));
+} else {
+    System.out.println("Giriş REDDEDİLDİ.");
+}`;
+    }
+
+    function runLogin() {
+      const u = userEl.value;
+      const p = passEl.value;
+      const isStmt = modeEl.value === 'stmt';
+
+      JavaApp.setCode('java-code', buildLoginCode());
+      JavaApp.consoleClear('console');
+
+      // DB'deki gerçek kayıt: admin / 123456
+      const hasInjection = /'\s*(--|#|OR\s+1\s*=\s*1)/i.test(u);
+
+      if (isStmt) {
+        const rawSql = `SELECT * FROM users WHERE username = '${u}' AND password = '${p}'`;
+        sqlPreviewEl.innerHTML = `Çalışan SQL: <span class="${hasInjection ? 'sql-danger' : ''}">${JavaApp.escapeHtml(rawSql)}</span>`;
+        if (hasInjection) {
+          statusBadgeEl.className = 'badge badge-danger';
+          statusBadgeEl.textContent = 'SQL Injection Başarılı!';
+          JavaApp.consoleLog('console', `🚨 SQL INJECTION AÇIĞI! Şifre kontrolü devre dışı bırakıldı!`, 'err');
+          JavaApp.consoleLog('console', `Giriş BAŞARILI: admin (Yanlış şifreyle yetkisiz giriş!)`, 'warn');
+        } else if (u === 'admin' && p === '123456') {
+          statusBadgeEl.className = 'badge badge-success';
+          statusBadgeEl.textContent = 'Giriş Başarılı';
+          JavaApp.consoleLog('console', `Giriş BAŞARILI: admin`, 'out');
+        } else {
+          statusBadgeEl.className = 'badge badge-warn';
+          statusBadgeEl.textContent = 'Reddedildi';
+          JavaApp.consoleLog('console', `Giriş REDDEDİLDİ. (İpucu: Kullanıcı adına "admin' --" yazıp deneyin)`, 'info');
+        }
+      } else {
+        sqlPreviewEl.innerHTML = `Şablon: <span class="sql-safe">SELECT * FROM users WHERE username = ? AND password = ?</span><br>Param[1] = "${JavaApp.escapeHtml(u)}", Param[2] = "${JavaApp.escapeHtml(p)}"`;
+        if (u === 'admin' && p === '123456') {
+          statusBadgeEl.className = 'badge badge-success';
+          statusBadgeEl.textContent = 'Güvenli Giriş';
+          JavaApp.consoleLog('console', `Giriş BAŞARILI: admin`, 'out');
+        } else {
+          statusBadgeEl.className = 'badge badge-success';
+          statusBadgeEl.textContent = 'Saldırı Engellendi';
+          JavaApp.consoleLog('console', `Giriş REDDEDİLDİ. ("${u}" metni komut değil düz veri olarak arandı!)`, 'out');
+          if (hasInjection) {
+            JavaApp.consoleLog('console', `🛡️ PreparedStatement sayesinde SQL Injection engellendi!`, 'info');
+          }
+        }
+      }
+    }
+
+    function runTransaction(shouldCommit) {
+      const txCode = `conn.setAutoCommit(false); // Transaction başlat
+try {
+    // 1. Adım: Ali'den 500 TL düş
+    ps1.executeUpdate(); // Ali: ${aliBal} -> ${aliBal - 500}
+    ${shouldCommit ? '// 2. Adım: Veli\'ye 500 TL ekle\n    ps2.executeUpdate();\n    conn.commit(); // Değişiklikleri kalıcı yap' : '// 2. Adım sırasında veritabanı bağlantı hatası!\n    throw new SQLException("Ağ kesintisi!");'}
+} catch (SQLException e) {
+    conn.rollback(); // Tüm adımları geri al!
+}`;
+      JavaApp.setCode('java-code', txCode);
+      JavaApp.consoleClear('console');
+
+      if (shouldCommit) {
+        if (aliBal < 500) {
+          JavaApp.consoleLog('console', `Ali'nin bakiyesi yetersiz (${aliBal} TL). Bakiye sıfırlanıyor...`, 'warn');
+          aliBal = 1000; veliBal = 500;
+        }
+        aliBal -= 500;
+        veliBal += 500;
+        statusBadgeEl.className = 'badge badge-success';
+        statusBadgeEl.textContent = 'COMMIT Edildi';
+        JavaApp.consoleLog('console', `1. Ali'den 500 TL düşüldü.`, 'info');
+        JavaApp.consoleLog('console', `2. Veli'ye 500 TL eklendi.`, 'info');
+        JavaApp.consoleLog('console', `✅ conn.commit() -> Transfer kalıcı olarak onaylandı! (Ali=${aliBal}, Veli=${veliBal})`, 'out');
+      } else {
+        statusBadgeEl.className = 'badge badge-warn';
+        statusBadgeEl.textContent = 'ROLLBACK Yapıldı';
+        JavaApp.consoleLog('console', `1. Ali'den 500 TL düşüldü (geçici: ${aliBal - 500} TL).`, 'info');
+        JavaApp.consoleLog('console', `💥 2. Adımda SQLException oluştu! Veli'ye para eklenemedi.`, 'err');
+        JavaApp.consoleLog('console', `↩️ conn.rollback() -> 1. adım geri alındı! Para kaybolmadı (Ali=${aliBal}, Veli=${veliBal}).`, 'warn');
+      }
+      renderAccounts();
+    }
+
+    userEl.addEventListener('input', runLogin);
+    passEl.addEventListener('input', runLogin);
+    modeEl.addEventListener('change', runLogin);
+    document.getElementById('loginBtn').addEventListener('click', runLogin);
+    document.getElementById('injectPresetBtn').addEventListener('click', () => {
+      userEl.value = "admin' --";
+      passEl.value = 'rastgele';
+      modeEl.value = 'stmt';
+      runLogin();
+    });
+    document.getElementById('commitBtn').addEventListener('click', () => runTransaction(true));
+    document.getElementById('rollbackBtn').addEventListener('click', () => runTransaction(false));
+
+    renderAccounts();
+    runLogin();
+
+    JavaApp.initQuiz('quiz-root', '8_5', [
+      {
+        type: 'mcq',
+        question: 'SQL Injection saldırılarını engellemek için JDBC\'de hangi arayüz kullanılmalıdır?',
+        options: ['Statement', 'PreparedStatement', 'DriverManager', 'ResultSetMetaData'],
+        answer: 1,
+        explanation: 'PreparedStatement sorguyu ? yer tutucularıyla parametrik olarak derlediği için kullanıcı girdisini asla SQL komutu olarak çalıştırmaz.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir havale işleminde birinci UPDATE başarılı olup ikinci UPDATE hata verirse, birinci işlemi geri almak için hangi metot çağrılır?',
+        options: ['conn.commit()', 'conn.rollback()', 'conn.close()', 'conn.clear()'],
+        answer: 1,
+        explanation: 'conn.rollback(), autoCommit kapalıyken (setAutoCommit(false)) yapılan tüm onaylanmamış değişiklikleri geri alır.'
+      },
+      {
+        type: 'text',
+        question: 'PreparedStatement içinde parametre konumlarını belirtmek için kullanılan tek karakterlik yer tutucu sembol nedir?',
+        placeholder: 'Tek karakter yazın',
+        answer: '?',
+        explanation: 'PreparedStatement sorgularında parametreler ? ile gösterilir ve ps.setString(1, deger) gibi metotlarla 1\'den başlayarak bağlanır.'
+      },
+      {
+        type: 'mcq',
+        question: 'JDBC\'de manuel transaction (işlem) yönetimi başlatmak için Connection üzerinde hangi ayar yapılmalıdır?',
+        options: [
+          'conn.setAutoCommit(false);',
+          'conn.setReadOnly(true);',
+          'conn.setTransaction(true);',
+          'Statement.AUTO_COMMIT = false;'
+        ],
+        answer: 0,
+        explanation: 'Varsayılan olarak her SQL cümlesi otomatik commit edilir. Çok adımlı transaction için conn.setAutoCommit(false) çağrılır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

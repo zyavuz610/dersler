@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.5 Map (HashMap &amp; TreeMap)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .kv-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+    }
+    .kv-card {
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+      font-family: monospace;
+      font-size: 0.88rem;
+    }
+    .kv-card.hl {
+      border-color: var(--success);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+    .kv-key {
+      background: var(--primary);
+      color: #fff;
+      padding: 4px 10px;
+      font-weight: 700;
+    }
+    .kv-card.hl .kv-key { background: var(--success); }
+    .kv-val {
+      padding: 8px 10px;
+      font-weight: 700;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🗺️ Konu Özeti: Map Arayüzü (HashMap ve TreeMap)</h2>
+      <ul class="summary-list">
+        <li><strong>Anahtar-Değer (Key-Value) Çiftleri:</strong> <code>Map&lt;K, V&gt;</code> her benzersiz anahtarı (<code>Key</code>) bir değere (<code>Value</code>) eşler. <code>Collection</code> arayüzünden türemez.</li>
+        <li><strong>Aynı Anahtarla <code>put(k, v)</code>:</strong> Anahtar zaten varsa yeni kayıt açılmaz; eski değer <strong>üzerine yazılarak güncellenir</strong> ve <code>put()</code> eski değeri döndürür.</li>
+        <li><strong>HashMap vs TreeMap:</strong> <code>HashMap</code> <code>O(1)</code> hızındadır, sıra garantisi vermez. <code>TreeMap</code> anahtarları sürekli <strong>sıralı</strong> (alfabetik/sayısal) tutar (<code>O(log n)</code>).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: HashMap &amp; TreeMap Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="mapType">Map Türü:</label>
+              <select id="mapType">
+                <option value="HashMap">HashMap&lt;String, Integer&gt;</option>
+                <option value="TreeMap">TreeMap&lt;String, Integer&gt; (Anahtar Sıralı)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="opSelect">İşlem:</label>
+              <select id="opSelect">
+                <option value="put">put(k, v) — Ekle / Güncelle</option>
+                <option value="get">get(k) — Değer Oku</option>
+                <option value="containsKey">containsKey(k) — Anahtar Var mı?</option>
+                <option value="remove">remove(k) — Sil</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="keyInput">Anahtar (Key - String):</label>
+              <input type="text" id="keyInput" value="Ali">
+            </div>
+            <div class="control-group">
+              <label for="valInput">Değer (Value - Integer):</label>
+              <input type="number" id="valInput" value="95">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ Çalıştır</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="visualTitle">Map İçeriği (Entry Set)</div>
+            <div class="kv-list" id="mapVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>MapLab.java</span>
+            <span>java.util.Map</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge" id="sizeBadge">size: 3</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('6_5', '6.5 Map (HashMap & TreeMap)');
+
+    const mapTypeEl = document.getElementById('mapType');
+    const opSelectEl = document.getElementById('opSelect');
+    const keyInputEl = document.getElementById('keyInput');
+    const valInputEl = document.getElementById('valInput');
+    const mapVisualEl = document.getElementById('mapVisual');
+    const visualTitleEl = document.getElementById('visualTitle');
+    const sizeBadgeEl = document.getElementById('sizeBadge');
+
+    let entries = new Map([
+      ['Zeynep', 88],
+      ['Ali', 75],
+      ['Mert', 92]
+    ]);
+    let ops = [
+      'notlar.put("Zeynep", 88);',
+      'notlar.put("Ali", 75);',
+      'notlar.put("Mert", 92);'
+    ];
+    let highlightKey = null;
+
+    function getOrderedEntries() {
+      const arr = Array.from(entries.entries());
+      if (mapTypeEl.value === 'TreeMap') {
+        return arr.sort((a, b) => a[0].localeCompare(b[0], 'tr'));
+      }
+      return arr;
+    }
+
+    function buildCode(preview) {
+      const cls = mapTypeEl.value;
+      const op = opSelectEl.value;
+      const k = keyInputEl.value.trim() || 'Ali';
+      const v = parseInt(valInputEl.value, 10) || 0;
+
+      let nextLine = '';
+      if (op === 'put') nextLine = `notlar.put("${k}", ${v});`;
+      else if (op === 'get') nextLine = `System.out.println("get(\\"${k}\\") = " + notlar.get("${k}"));`;
+      else if (op === 'containsKey') nextLine = `System.out.println("containsKey(\\"${k}\\") = " + notlar.containsKey("${k}"));`;
+      else nextLine = `notlar.remove("${k}");`;
+
+      let code = `import java.util.*;\n\n`;
+      code += `public class MapLab {\n`;
+      code += `    public static void main(String[] args) {\n`;
+      code += `        Map<String, Integer> notlar = new ${cls}<>();\n`;
+      ops.slice(-6).forEach(line => { code += `        ${line}\n`; });
+      if (preview) {
+        code += `        // Sıradaki işlem:\n`;
+        code += `        ${nextLine}\n`;
+      }
+      code += `        System.out.println(notlar);\n`;
+      code += `    }\n}`;
+      return code;
+    }
+
+    function formatMapString(arr) {
+      return '{' + arr.map(([k, v]) => `${k}=${v}`).join(', ') + '}';
+    }
+
+    function renderVisual() {
+      const arr = getOrderedEntries();
+      sizeBadgeEl.textContent = `size: ${arr.length}`;
+      visualTitleEl.textContent = mapTypeEl.value === 'TreeMap'
+        ? 'TreeMap İçeriği (Anahtarlara Göre Alfabetik Sıralı)'
+        : 'HashMap İçeriği (Hash Tablosu)';
+
+      if (arr.length === 0) {
+        mapVisualEl.innerHTML = '<div style="color:var(--muted);font-family:monospace;">{} (Boş Map)</div>';
+      } else {
+        mapVisualEl.innerHTML = arr.map(([k, v]) => `
+          <div class="kv-card ${k === highlightKey ? 'hl' : ''}">
+            <div class="kv-key">Key: "${JavaApp.escapeHtml(k)}"</div>
+            <div class="kv-val">Value: ${v}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function runOp() {
+      const op = opSelectEl.value;
+      const k = keyInputEl.value.trim();
+      const v = parseInt(valInputEl.value, 10);
+      highlightKey = null;
+      JavaApp.consoleClear('console');
+
+      if (!k) {
+        JavaApp.consoleLog('console', 'Lütfen geçerli bir anahtar (Key) girin.', 'warn');
+        return;
+      }
+
+      if (op === 'put') {
+        const val = Number.isNaN(v) ? 0 : v;
+        const existed = entries.has(k);
+        const oldVal = entries.get(k);
+        entries.set(k, val);
+        highlightKey = k;
+        ops.push(`notlar.put("${k}", ${val});`);
+        if (existed) {
+          JavaApp.consoleLog('console', `put("${k}", ${val}) -> Anahtar zaten vardı! Eski değer (${oldVal}) üzerine yazıldı.`, 'warn');
+        } else {
+          JavaApp.consoleLog('console', `put("${k}", ${val}) -> Yeni kayıt eklendi (dönüş: null).`, 'out');
+        }
+      } else if (op === 'get') {
+        const found = entries.has(k);
+        highlightKey = found ? k : null;
+        JavaApp.consoleLog('console', `get("${k}") = ${found ? entries.get(k) : 'null'}`, 'info');
+      } else if (op === 'containsKey') {
+        const found = entries.has(k);
+        highlightKey = found ? k : null;
+        JavaApp.consoleLog('console', `containsKey("${k}") = ${found}`, 'info');
+      } else if (op === 'remove') {
+        if (entries.has(k)) {
+          const old = entries.get(k);
+          entries.delete(k);
+          ops.push(`notlar.remove("${k}");`);
+          JavaApp.consoleLog('console', `remove("${k}") -> Silinen değer: ${old}`, 'warn');
+        } else {
+          JavaApp.consoleLog('console', `remove("${k}") -> Anahtar bulunamadı (dönüş: null)`, 'warn');
+        }
+      }
+
+      JavaApp.consoleLog('console', `Map: ${formatMapString(getOrderedEntries())}`, 'out');
+      JavaApp.setCode('java-code', buildCode(false));
+      renderVisual();
+    }
+
+    function refreshPreview() {
+      JavaApp.setCode('java-code', buildCode(true));
+      renderVisual();
+    }
+
+    mapTypeEl.addEventListener('change', refreshPreview);
+    opSelectEl.addEventListener('change', refreshPreview);
+    keyInputEl.addEventListener('input', refreshPreview);
+    valInputEl.addEventListener('input', refreshPreview);
+    document.getElementById('runBtn').addEventListener('click', runOp);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      entries = new Map([['Zeynep', 88], ['Ali', 75], ['Mert', 92]]);
+      ops = ['notlar.put("Zeynep", 88);', 'notlar.put("Ali", 75);', 'notlar.put("Mert", 92);'];
+      highlightKey = null;
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', `Map: ${formatMapString(getOrderedEntries())}`, 'out');
+      refreshPreview();
+    });
+
+    JavaApp.consoleLog('console', `Map: ${formatMapString(getOrderedEntries())}`, 'out');
+    refreshPreview();
+
+    JavaApp.initQuiz('quiz-root', '6_5', [
+      {
+        type: 'mcq',
+        question: 'Bir HashMap\'te zaten mevcut olan bir anahtar için tekrar put(k, yeniDeger) çağrılırsa ne olur?',
+        options: [
+          'IllegalArgumentException fırlatır',
+          'Aynı anahtardan iki tane saklanır',
+          'Eski değer yeni değerle güncellenir ve eski değer döndürülür',
+          'İşlem yok sayılır'
+        ],
+        answer: 2,
+        explanation: 'Map anahtarları benzersizdir; aynı anahtarla put() yapıldığında mevcut değer güncellenir.'
+      },
+      {
+        type: 'mcq',
+        question: 'HashMap\'te olmayan bir anahtar için get("yok") çağrıldığında ne döner?',
+        options: ['0', '"" (boş string)', 'null', 'KeyNotFoundException fırlatır'],
+        answer: 2,
+        explanation: 'Anahtar haritada bulunmuyorsa get() metodu null döndürür.'
+      },
+      {
+        type: 'text',
+        question: 'Anahtarları otomatik olarak alfabetik/doğal sırada tutan Map sınıfının adı nedir?',
+        placeholder: 'örn. ...Map',
+        answer: 'treemap',
+        explanation: 'TreeMap, anahtarları Red-Black Tree yapısında doğal sıralı olarak saklar.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'Map<String, Integer> m = new HashMap<>();\nm.put("A", 10);\nm.put("B", 20);\nm.put("A", 50);\nSystem.out.println(m.size() + "-" + m.get("A"));',
+        options: ['3-10', '2-50', '3-50', '2-10'],
+        answer: 1,
+        explanation: '"A" anahtarı güncellendiği için toplam 2 kayıt kalır ve m.get("A") 50 döner -> 2-50.'
+      }
+    ]);
+  </script>
+</body>
+</html>

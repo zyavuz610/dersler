@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8.3 Lambda İfadeleri ve Stream API</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .pipe-stages {
+      display: grid;
+      gap: 8px;
+    }
+    .pipe-stage {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    .pipe-stage.term {
+      border-left-color: var(--success);
+      background: #f0fdf4;
+    }
+    .pipe-name {
+      font-family: monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      margin-bottom: 5px;
+    }
+    .pipe-stage.term .pipe-name { color: #166534; }
+    .pipe-vals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: monospace;
+      font-size: 0.86rem;
+    }
+    .pipe-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+    .pipe-stage.term .pipe-pill {
+      background: var(--success-soft);
+      color: #166534;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🌊 Konu Özeti: Lambda İfadeleri ve Stream API</h2>
+      <ul class="summary-list">
+        <li><strong>Lambda İfadesi (<code>x -&gt; ...</code>):</strong> Tek soyut metotlu arayüzleri (<em>Functional Interface</em> — örn. <code>Predicate</code>, <code>Function</code>) kısa ve okunabilir biçimde yazmayı sağlar.</li>
+        <li><strong>Ara İşlemler (Intermediate — Lazy):</strong> <code>filter()</code>, <code>map()</code>, <code>distinct()</code>, <code>sorted()</code> yeni bir <code>Stream</code> döndürür ve sonlandırıcı işlem gelmeden çalışmaz.</li>
+        <li><strong>Sonlandırıcı İşlemler (Terminal):</strong> <code>collect(Collectors.toList())</code>, <code>reduce()</code>, <code>count()</code> boru hattını tetikler ve nihai sonucu üretir; orijinal kaynak listeyi değiştirmez.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: Canlı Stream Pipeline Oluşturucu</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="srcInput">Kaynak Sayı Listesi (virgülle ayırın):</label>
+            <input type="text" id="srcInput" value="5, 2, 8, 2, 11, 4, 8, 15, 6">
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="filterSel">1. <code>filter(...)</code> Koşulu:</label>
+              <select id="filterSel">
+                <option value="even">n -&gt; n % 2 == 0 (Çiftler)</option>
+                <option value="odd">n -&gt; n % 2 != 0 (Tekler)</option>
+                <option value="gt5">n -&gt; n &gt; 5 (5'ten büyük)</option>
+                <option value="none">Filtre Yok</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="mapSel">2. <code>map(...)</code> Dönüşümü:</label>
+              <select id="mapSel">
+                <option value="double">n -&gt; n * 2 (2 katı)</option>
+                <option value="square">n -&gt; n * n (Karesi)</option>
+                <option value="plus10">n -&gt; n + 10 (+10 ekle)</option>
+                <option value="none">Dönüşüm Yok</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <label class="checkbox-row">
+              <input type="checkbox" id="useDistinct" checked>
+              <span><code>.distinct()</code> (Tekrarları kaldır)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="useSorted" checked>
+              <span><code>.sorted()</code> (Sırala)</span>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label for="termSel">3. Sonlandırıcı İşlem (Terminal):</label>
+            <select id="termSel">
+              <option value="collect">collect(Collectors.toList()) — Liste Döndür</option>
+              <option value="reduce">reduce(0, Integer::sum) — Toplam</option>
+              <option value="count">count() — Eleman Sayısı</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ Pipeline'ı Çalıştır</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Aşama Aşama Stream Boru Hattı (Pipeline)</div>
+            <div class="pipe-stages" id="pipeVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>StreamLab.java</span>
+            <span>java.util.stream</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success" id="termBadge">collect</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('8_3', '8.3 Lambda İfadeleri ve Stream API');
+
+    const srcEl = document.getElementById('srcInput');
+    const filterEl = document.getElementById('filterSel');
+    const mapEl = document.getElementById('mapSel');
+    const distinctEl = document.getElementById('useDistinct');
+    const sortedEl = document.getElementById('useSorted');
+    const termEl = document.getElementById('termSel');
+    const pipeVisualEl = document.getElementById('pipeVisual');
+    const termBadgeEl = document.getElementById('termBadge');
+
+    function parseNums() {
+      const arr = srcEl.value.split(',').map(s => parseInt(s.trim(), 10)).filter(n => !Number.isNaN(n));
+      return arr.length ? arr : [5, 2, 8, 2, 11, 4, 8, 15, 6];
+    }
+
+    function buildCode(nums) {
+      const f = filterEl.value;
+      const m = mapEl.value;
+      const t = termEl.value;
+
+      let chain = `        `;
+      if (t === 'collect') chain += `List<Integer> sonuc = sayilar.stream()\n`;
+      else if (t === 'reduce') chain += `int sonuc = sayilar.stream()\n`;
+      else chain += `long sonuc = sayilar.stream()\n`;
+
+      if (f === 'even') chain += `            .filter(n -> n % 2 == 0)\n`;
+      else if (f === 'odd') chain += `            .filter(n -> n % 2 != 0)\n`;
+      else if (f === 'gt5') chain += `            .filter(n -> n > 5)\n`;
+
+      if (distinctEl.checked) chain += `            .distinct()\n`;
+
+      if (m === 'double') chain += `            .map(n -> n * 2)\n`;
+      else if (m === 'square') chain += `            .map(n -> n * n)\n`;
+      else if (m === 'plus10') chain += `            .map(n -> n + 10)\n`;
+
+      if (sortedEl.checked) chain += `            .sorted()\n`;
+
+      if (t === 'collect') chain += `            .collect(Collectors.toList());`;
+      else if (t === 'reduce') chain += `            .reduce(0, Integer::sum);`;
+      else chain += `            .count();`;
+
+      return `import java.util.*;
+import java.util.stream.*;
+
+public class StreamLab {
+    public static void main(String[] args) {
+        List<Integer> sayilar = Arrays.asList(${nums.join(', ')});
+
+${chain}
+
+        System.out.println("Sonuç: " + sonuc);
+        System.out.println("Orijinal liste değişmedi: " + sayilar);
+    }
+}`;
+    }
+
+    function runSim() {
+      const nums = parseNums();
+      const f = filterEl.value;
+      const m = mapEl.value;
+      const t = termEl.value;
+
+      JavaApp.setCode('java-code', buildCode(nums));
+      JavaApp.consoleClear('console');
+      termBadgeEl.textContent = t;
+
+      const stages = [];
+      let cur = nums.slice();
+      stages.push({ label: 'Kaynak: sayilar.stream()', vals: cur.slice(), term: false });
+
+      if (f !== 'none') {
+        if (f === 'even') cur = cur.filter(n => n % 2 === 0);
+        else if (f === 'odd') cur = cur.filter(n => n % 2 !== 0);
+        else if (f === 'gt5') cur = cur.filter(n => n > 5);
+        const lbl = f === 'even' ? '.filter(n -> n % 2 == 0)' : f === 'odd' ? '.filter(n -> n % 2 != 0)' : '.filter(n -> n > 5)';
+        stages.push({ label: lbl, vals: cur.slice(), term: false });
+      }
+
+      if (distinctEl.checked) {
+        cur = Array.from(new Set(cur));
+        stages.push({ label: '.distinct()', vals: cur.slice(), term: false });
+      }
+
+      if (m !== 'none') {
+        if (m === 'double') cur = cur.map(n => n * 2);
+        else if (m === 'square') cur = cur.map(n => n * n);
+        else if (m === 'plus10') cur = cur.map(n => n + 10);
+        const lbl = m === 'double' ? '.map(n -> n * 2)' : m === 'square' ? '.map(n -> n * n)' : '.map(n -> n + 10)';
+        stages.push({ label: lbl, vals: cur.slice(), term: false });
+      }
+
+      if (sortedEl.checked) {
+        cur = cur.slice().sort((a, b) => a - b);
+        stages.push({ label: '.sorted()', vals: cur.slice(), term: false });
+      }
+
+      let finalOut;
+      if (t === 'collect') {
+        finalOut = `[${cur.join(', ')}]`;
+        stages.push({ label: '.collect(Collectors.toList())', vals: cur.slice(), term: true });
+      } else if (t === 'reduce') {
+        const sum = cur.reduce((acc, x) => acc + x, 0);
+        finalOut = String(sum);
+        stages.push({ label: '.reduce(0, Integer::sum)', vals: [sum], term: true });
+      } else {
+        finalOut = String(cur.length);
+        stages.push({ label: '.count()', vals: [cur.length], term: true });
+      }
+
+      JavaApp.consoleLog('console', `Sonuç: ${finalOut}`, 'out');
+      JavaApp.consoleLog('console', `Orijinal liste değişmedi: [${nums.join(', ')}]`, 'info');
+
+      pipeVisualEl.innerHTML = stages.map(st => `
+        <div class="pipe-stage ${st.term ? 'term' : ''}">
+          <div class="pipe-name">${JavaApp.escapeHtml(st.label)}</div>
+          <div class="pipe-vals">
+            ${st.vals.length ? st.vals.map(v => `<span class="pipe-pill">${v}</span>`).join('') : '<span style="color:var(--muted);">(boş)</span>'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    [srcEl, filterEl, mapEl, distinctEl, sortedEl, termEl].forEach(el => {
+      el.addEventListener('input', runSim);
+      el.addEventListener('change', runSim);
+    });
+    document.getElementById('runBtn').addEventListener('click', runSim);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      srcEl.value = '5, 2, 8, 2, 11, 4, 8, 15, 6';
+      filterEl.value = 'even';
+      mapEl.value = 'double';
+      distinctEl.checked = true;
+      sortedEl.checked = true;
+      termEl.value = 'collect';
+      runSim();
+    });
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '8_3', [
+      {
+        type: 'mcq',
+        question: 'Aşağıdakilerden hangisi bir Stream ara işlemi (intermediate operation) DEĞİLDİR?',
+        options: ['filter()', 'map()', 'sorted()', 'collect()'],
+        answer: 3,
+        explanation: 'collect(), reduce(), count() ve forEach() sonlandırıcı (terminal) işlemlerdir; boru hattını tetiklerler.'
+      },
+      {
+        type: 'mcq',
+        question: 'Stream işlemleri kaynak olarak kullanılan ArrayList\'i değiştirir (mutate eder) mi?',
+        options: [
+          'Evet, listeyi yerinde değiştirir',
+          'Hayır, kaynak koleksiyonu değiştirmez; yeni bir sonuç üretir',
+          'Yalnızca sorted() kullanılırsa değiştirir',
+          'Yalnızca filter() kullanılırsa değiştirir'
+        ],
+        answer: 1,
+        explanation: 'Stream API fonksiyonel ve yan etkisiz (non-mutating) çalışır; kaynak koleksiyon olduğu gibi kalır.'
+      },
+      {
+        type: 'text',
+        question: 'List.of(1, 2, 3, 4).stream().filter(n -> n % 2 == 0).map(n -> n * 10).reduce(0, Integer::sum) işleminin sonucu kaçtır?',
+        placeholder: 'Sadece sayıyı yazın',
+        answer: '60',
+        explanation: 'Çiftler: 2, 4 -> 10 ile çarpınca: 20, 40 -> toplamları: 60.'
+      },
+      {
+        type: 'mcq',
+        question: 'Lambda ifadeleri Java\'da hangi tür arayüzlerle birlikte kullanılabilir?',
+        options: [
+          'Herhangi bir sınıfla',
+          'Yalnızca tek soyut metodu olan Functional Interface arayüzleriyle',
+          'En az 3 metodu olan arayüzlerle',
+          'Sadece abstract sınıflarla'
+        ],
+        answer: 1,
+        explanation: 'Lambda ifadeleri @FunctionalInterface (tek soyut metotlu) arayüzlerin somutlaştırılmasında kullanılır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

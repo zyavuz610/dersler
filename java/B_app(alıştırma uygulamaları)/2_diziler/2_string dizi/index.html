@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2.2 - String Dizileri (split / join)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: String Dizileri, <code>split()</code> ve <code>String.join()</code></h2>
+      <ul class="summary-list">
+        <li><code>metin.split(regex)</code> bir metni düzenli ifadeye (regex) göre parçalayıp <code>String[]</code> dizisi döndürür.</li>
+        <li><strong>Regex Tuzağı:</strong> Nokta (<code>.</code>) regex'te <em>"herhangi bir karakter"</em> demektir! Noktadan bölmek için <code>split("\\.")</code> yazılmalıdır; <code>split(".")</code> boş dizi (<code>length = 0</code>) döndürür!</li>
+        <li><code>String.join(ayirici, dizi)</code> bir <code>String[]</code> dizisinin elemanlarını belirtilen ayırıcıyla tek bir <code>String</code> hâline getirir.</li>
+        <li>Bir <code>String[]</code> dizisindeki atanmamış veya <code>null</code> yapılmış elemanın metodunu çağırmak (örn. <code>dizi[0].length()</code>) <code>NullPointerException</code> fırlatır.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 String Dizisi ve Regex Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="text-input">Girdi Metni</label>
+            <input type="text" id="text-input" value="elma.armut.muz.kiraz.kivi">
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="split-delim"><code>split()</code> Ayırıcısı</label>
+              <select id="split-delim">
+                <option value="\\.">\\. (Kaçışlı Nokta - Doğru)</option>
+                <option value=".">. (Ham Nokta - Regex Tuzağı!)</option>
+                <option value=",">, (Virgül)</option>
+                <option value=" ">Boşluk (" ")</option>
+                <option value=";">; (Noktalı Virgül)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="join-delim"><code>String.join()</code> Birleştirici</label>
+              <select id="join-delim">
+                <option value=" - ">" - "</option>
+                <option value=" | ">" | "</option>
+                <option value=", ">", "</option>
+                <option value="/">"/"</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="min-len">Kelime Filtresi (en az harf sayısı: <strong id="min-len-val">4</strong>)</label>
+            <input type="number" id="min-len" value="4" min="0" max="20">
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="null-test">
+            <span><strong>NullPointerException Simülasyonu:</strong> <code>parcalar[0] = null;</code> yapıp <code>.length()</code> çağır</span>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-warn" id="trap-btn">⚠️ split(".") Tuzağını Dene</button>
+            <button class="btn btn-secondary" id="csv-btn">📄 CSV Örneği</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="vis-title">split() Sonucu: String[]</div>
+            <div class="array-cells" id="array-visual"></div>
+            <div id="vis-note" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>StringDiziLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="status-badge" class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('2_2', '2.2 - String Dizileri (split / join)');
+
+    const textInput = document.getElementById('text-input');
+    const splitDelim = document.getElementById('split-delim');
+    const joinDelim = document.getElementById('join-delim');
+    const minLenInput = document.getElementById('min-len');
+    const minLenVal = document.getElementById('min-len-val');
+    const nullTest = document.getElementById('null-test');
+    const arrayVisual = document.getElementById('array-visual');
+    const visTitle = document.getElementById('vis-title');
+    const visNote = document.getElementById('vis-note');
+    const statusBadge = document.getElementById('status-badge');
+
+    function javaEscape(s) {
+      return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
+    function simulateJavaSplit(str, delimVal) {
+      if (delimVal === '.') {
+        // Java'da "abc".split(".") her karakteri ayirici sayar, trailing empty stringleri atar -> length 0!
+        return [];
+      }
+      const actualDelim = delimVal === '\\.' ? '.' : delimVal;
+      const parts = str.split(actualDelim);
+      // Java String.split(regex) trailing empty strings'leri atar (limit = 0)
+      while (parts.length > 0 && parts[parts.length - 1] === '') {
+        parts.pop();
+      }
+      return parts;
+    }
+
+    function buildJavaCode() {
+      const txt = javaEscape(textInput.value);
+      const delimLiteral = splitDelim.value === '\\.' ? '\\\\.' : javaEscape(splitDelim.value);
+      const jDelim = javaEscape(joinDelim.value);
+      const minLen = Math.max(0, parseInt(minLenInput.value, 10) || 0);
+      const doNull = nullTest.checked;
+
+      let nullBlock = '';
+      if (doNull) {
+        nullBlock = `
+        // NullPointerException testi
+        if (parcalar.length > 0) {
+            parcalar[0] = null;
+            System.out.println("Ilk eleman uzunlugu: " + parcalar[0].length());
+        }`;
+      }
+
+      return `import java.util.Arrays;
+
+public class StringDiziLab {
+    public static void main(String[] args) {
+        String metin = "${txt}";
+        String[] parcalar = metin.split("${delimLiteral}");
+
+        System.out.println("Eleman sayisi: " + parcalar.length);
+        System.out.println("Dizi: " + Arrays.toString(parcalar));
+
+        String birlesik = String.join("${jDelim}", parcalar);
+        System.out.println("String.join sonucu: " + birlesik);
+
+        System.out.print("En az ${minLen} harfli kelimeler: ");
+        for (String k : parcalar) {
+            if (k != null && k.length() >= ${minLen}) {
+                System.out.print(k + " ");
+            }
+        }
+        System.out.println();${nullBlock}
+    }
+}`;
+    }
+
+    function updateCodeOnly() {
+      minLenVal.textContent = Math.max(0, parseInt(minLenInput.value, 10) || 0);
+      JavaApp.setCode('java-code', buildJavaCode());
+    }
+
+    function runSim() {
+      const txt = textInput.value;
+      const delimVal = splitDelim.value;
+      const jDelim = joinDelim.value;
+      const minLen = Math.max(0, parseInt(minLenInput.value, 10) || 0);
+      minLenVal.textContent = minLen;
+      const doNull = nullTest.checked;
+
+      JavaApp.setCode('java-code', buildJavaCode());
+      JavaApp.consoleClear('console');
+
+      const parts = simulateJavaSplit(txt, delimVal);
+      const displayParts = [...parts];
+      if (doNull && displayParts.length > 0) {
+        displayParts[0] = null;
+      }
+
+      visTitle.textContent = `split() Sonucu: String[${parts.length}]`;
+      arrayVisual.innerHTML = '';
+      visNote.innerHTML = '';
+
+      if (parts.length === 0) {
+        arrayVisual.innerHTML = `<span class="badge badge-warn">Dizi boş! (length = 0)</span>`;
+        if (delimVal === '.') {
+          visNote.innerHTML = `<span class="badge badge-danger">⚠️ Regex Tuzağı: "." tüm karakterlerle eşleştiği için tüm metin ayırıcı sayıldı ve boş dizi döndü! Noktadan bölmek için "\\." kullanın.</span>`;
+        }
+      } else {
+        displayParts.forEach((p, i) => {
+          const cell = document.createElement('div');
+          const isNull = p === null;
+          const matchesFilter = !isNull && p.length >= minLen;
+          cell.className = 'array-cell' + (isNull ? ' highlight' : matchesFilter ? ' active' : '');
+          if (isNull) {
+            cell.style.borderColor = 'var(--danger)';
+            cell.style.background = 'var(--danger-soft)';
+          }
+          cell.innerHTML = `<div class="cell-idx">[${i}]</div><div class="cell-val">${isNull ? 'null' : '"' + JavaApp.escapeHtml(p) + '"'}</div>`;
+          arrayVisual.appendChild(cell);
+        });
+      }
+
+      JavaApp.consoleLog('console', `Eleman sayisi: ${parts.length}`, 'out');
+      JavaApp.consoleLog('console', `Dizi: [${parts.join(', ')}]`, 'out');
+      JavaApp.consoleLog('console', `String.join sonucu: ${parts.join(jDelim)}`, 'out');
+
+      const filtered = parts.filter(k => k.length >= minLen);
+      JavaApp.consoleLog('console', `En az ${minLen} harfli kelimeler: ${filtered.join(' ')}`, 'out');
+
+      if (delimVal === '.') {
+        JavaApp.consoleLog('console', `⚠️ Uyarı: split(".") regex'te her karakteri eşleştirir! Gerçek nokta için split("\\\\.") kullanın.`, 'warn');
+      }
+
+      if (doNull && parts.length > 0) {
+        statusBadge.className = 'badge badge-danger';
+        statusBadge.textContent = 'NullPointerException!';
+        JavaApp.consoleLog('console', `Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String.length()" because "parcalar[0]" is null`, 'err');
+        JavaApp.consoleLog('console', `    at StringDiziLab.main(StringDiziLab.java:22)`, 'err');
+      } else {
+        statusBadge.className = 'badge badge-success';
+        statusBadge.textContent = 'Başarılı';
+      }
+    }
+
+    textInput.addEventListener('input', updateCodeOnly);
+    splitDelim.addEventListener('change', runSim);
+    joinDelim.addEventListener('change', runSim);
+    minLenInput.addEventListener('input', runSim);
+    nullTest.addEventListener('change', runSim);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+    document.getElementById('trap-btn').addEventListener('click', () => {
+      textInput.value = '192.168.1.1';
+      splitDelim.value = '.';
+      nullTest.checked = false;
+      runSim();
+    });
+    document.getElementById('csv-btn').addEventListener('click', () => {
+      textInput.value = 'Java,Python,C++,Kotlin,Go';
+      splitDelim.value = ',';
+      joinDelim.value = ' | ';
+      nullTest.checked = false;
+      runSim();
+    });
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '2_2', [
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kod çalıştırıldığında ekrana ne yazar?',
+        code: 'String ip = "192.168.1.1";\nString[] p = ip.split(".");\nSystem.out.println(p.length);',
+        options: ['4', '1', '0', '11'],
+        answer: 2,
+        explanation: 'split() metodu parametre olarak regex alır. "." regex\'te herhangi bir karakter anlamına gelir; bu yüzden tüm karakterler ayırıcı sayılır ve sonuç 0 elemanlı dizi olur. Doğrusu ip.split("\\\\.") olmalıdır.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'String[] d = {"A", "B", "C"};\nSystem.out.println(String.join("-", d));',
+        answer: ['A-B-C'],
+        placeholder: 'Örn: X-Y-Z',
+        explanation: 'String.join("-", d) dizideki elemanları aralarına "-" koyarak birleştirir.'
+      },
+      {
+        type: 'mcq',
+        question: 'String[] isimler = new String[3]; tanımlamasından hemen sonra isimler[0].toUpperCase() çağrılırsa ne olur?',
+        options: [
+          'Boş string ("") döner',
+          '"NULL" döner',
+          'NullPointerException fırlatır',
+          'ArrayIndexOutOfBoundsException fırlatır'
+        ],
+        answer: 2,
+        explanation: 'Referans tipli (String gibi) dizilerin elemanları varsayılan olarak null olur. null üzerinde metot çağırmak NullPointerException verir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir String dizisinin eleman sayısını ve ilk elemanının karakter sayısını veren doğru ifade hangisidir?',
+        options: [
+          'dizi.length() ve dizi[0].length',
+          'dizi.length ve dizi[0].length()',
+          'dizi.size() ve dizi[0].length()',
+          'dizi.length ve dizi[0].length'
+        ],
+        answer: 1,
+        explanation: 'Dizilerde length bir özelliktir (parantezsiz), String\'de ise length() bir metottur (parantezli).'
+      }
+    ]);
+  </script>
+</body>
+</html>

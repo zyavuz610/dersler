@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.3 Set ve Küme İşlemleri</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .set-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .set-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      padding: 10px 12px;
+    }
+    .set-box h4 {
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+      color: var(--primary-dark);
+      font-family: monospace;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1px solid #bfdbfe;
+    }
+    .chip.res {
+      background: var(--success-soft);
+      color: #166534;
+      border-color: #86efac;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🎯 Konu Özeti: Set Arayüzü ve Küme İşlemleri</h2>
+      <ul class="summary-list">
+        <li><strong>Benzersizlik:</strong> <code>Set</code> koleksiyonu aynı elemandan yalnızca <strong>bir tane</strong> tutar. Tekrarlı eleman eklenmeye çalışıldığında <code>add()</code> metodu <code>false</code> döndürür.</li>
+        <li><strong>Sıralama Farkları:</strong> <code>HashSet</code> sıra garantisi vermez (en hızlı <code>O(1)</code>); <code>LinkedHashSet</code> eklenme sırasını korur; <code>TreeSet</code> elemanları doğal (alfabetik/küçükten büyüğe) sırada tutar (<code>O(log n)</code>).</li>
+        <li><strong>Matematiksel Küme İşlemleri:</strong> <code>addAll()</code> → Birleşim (A ∪ B), <code>retainAll()</code> → Kesişim (A ∩ B), <code>removeAll()</code> → Fark (A \ B).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: Set Türleri ve Küme İşlemleri</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="setAInput">Küme A Elemanları (virgülle ayırın — tekrarlı deneyebilirsiniz):</label>
+            <input type="text" id="setAInput" value="Elma, Armut, Muz, Elma, Çilek">
+          </div>
+
+          <div class="control-group">
+            <label for="setBInput">Küme B Elemanları (virgülle ayırın):</label>
+            <input type="text" id="setBInput" value="Muz, Kiraz, Armut, Kivi">
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="setImpl">Set Sınıfı (Sıralama Karşılaştırması):</label>
+              <select id="setImpl">
+                <option value="HashSet">HashSet (Hash sırası - hızlı)</option>
+                <option value="LinkedHashSet">LinkedHashSet (Eklenme sırası)</option>
+                <option value="TreeSet">TreeSet (Alfabetik sıralı)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="setOp">Küme İşlemi (A üzerinde):</label>
+              <select id="setOp">
+                <option value="union">Birleşim — A.addAll(B)</option>
+                <option value="intersect">Kesişim — A.retainAll(B)</option>
+                <option value="diff">Fark — A.removeAll(B)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ Çalıştır</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">HashSet vs LinkedHashSet vs TreeSet &amp; İşlem Sonucu</div>
+            <div class="set-grid" id="setVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>SetLab.java</span>
+            <span>java.util.Set</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge" id="dupBadge">Tekrar: 0</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('6_3', '6.3 Set ve Küme İşlemleri');
+
+    const setAEl = document.getElementById('setAInput');
+    const setBEl = document.getElementById('setBInput');
+    const setImplEl = document.getElementById('setImpl');
+    const setOpEl = document.getElementById('setOp');
+    const setVisualEl = document.getElementById('setVisual');
+    const dupBadgeEl = document.getElementById('dupBadge');
+
+    function parseItems(str) {
+      return str.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    function fakeHashOrder(arr) {
+      const uniq = Array.from(new Set(arr));
+      // Java HashSet deterministik olmayan/hash bucket sırasını göstermek için basit hash kodu sıralaması
+      const hash = s => {
+        let h = 0;
+        for (let i = 0; i < s.length; i++) h = (31 * h + s.charCodeAt(i)) | 0;
+        return Math.abs(h) % 16;
+      };
+      return uniq.slice().sort((a, b) => hash(a) - hash(b));
+    }
+
+    function orderByImpl(arr, impl) {
+      const uniq = Array.from(new Set(arr));
+      if (impl === 'LinkedHashSet') return uniq;
+      if (impl === 'TreeSet') return uniq.slice().sort((a, b) => a.localeCompare(b, 'tr'));
+      return fakeHashOrder(uniq);
+    }
+
+    function buildCode() {
+      const impl = setImplEl.value;
+      const op = setOpEl.value;
+      const listA = parseItems(setAEl.value);
+      const listB = parseItems(setBEl.value);
+      const methodMap = { union: 'addAll', intersect: 'retainAll', diff: 'removeAll' };
+      const labelMap = { union: 'Birleşim (A ∪ B)', intersect: 'Kesişim (A ∩ B)', diff: 'Fark (A \\ B)' };
+
+      let code = `import java.util.*;\n\n`;
+      code += `public class SetLab {\n`;
+      code += `    public static void main(String[] args) {\n`;
+      code += `        Set<String> kumeA = new ${impl}<>();\n`;
+      listA.forEach(x => {
+        code += `        kumeA.add("${x}");\n`;
+      });
+      code += `\n        Set<String> kumeB = new ${impl}<>(Arrays.asList(${listB.map(x => `"${x}"`).join(', ')}));\n`;
+      code += `        System.out.println("Küme A: " + kumeA);\n`;
+      code += `        System.out.println("Küme B: " + kumeB);\n\n`;
+      code += `        Set<String> sonuc = new ${impl}<>(kumeA);\n`;
+      code += `        sonuc.${methodMap[op]}(kumeB); // ${labelMap[op]}\n`;
+      code += `        System.out.println("${labelMap[op]}: " + sonuc);\n`;
+      code += `    }\n}`;
+      return code;
+    }
+
+    function runSim() {
+      const impl = setImplEl.value;
+      const op = setOpEl.value;
+      const rawA = parseItems(setAEl.value);
+      const rawB = parseItems(setBEl.value);
+
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+
+      const seen = new Set();
+      let dups = 0;
+      rawA.forEach(x => {
+        if (seen.has(x)) {
+          dups++;
+          JavaApp.consoleLog('console', `kumeA.add("${x}") -> false (Tekrarlı eleman reddedildi!)`, 'warn');
+        } else {
+          seen.add(x);
+        }
+      });
+      dupBadgeEl.textContent = `Reddedilen Tekrar: ${dups}`;
+
+      const A = orderByImpl(rawA, impl);
+      const B = orderByImpl(rawB, impl);
+      const setB = new Set(B);
+
+      let resultRaw = [];
+      let opName = '';
+      if (op === 'union') {
+        opName = 'Birleşim (A ∪ B)';
+        resultRaw = [...A, ...B];
+      } else if (op === 'intersect') {
+        opName = 'Kesişim (A ∩ B)';
+        resultRaw = A.filter(x => setB.has(x));
+      } else {
+        opName = 'Fark (A \\ B)';
+        resultRaw = A.filter(x => !setB.has(x));
+      }
+      const res = orderByImpl(resultRaw, impl);
+
+      JavaApp.consoleLog('console', `Küme A (${impl}): [${A.join(', ')}]`, 'out');
+      JavaApp.consoleLog('console', `Küme B (${impl}): [${B.join(', ')}]`, 'out');
+      JavaApp.consoleLog('console', `${opName}: [${res.join(', ')}]`, 'info');
+
+      const hashA = orderByImpl(rawA, 'HashSet');
+      const linkedA = orderByImpl(rawA, 'LinkedHashSet');
+      const treeA = orderByImpl(rawA, 'TreeSet');
+
+      const renderChips = (arr, cls = '') => arr.length
+        ? arr.map(x => `<span class="chip ${cls}">${JavaApp.escapeHtml(x)}</span>`).join('')
+        : '<span style="color:var(--muted);font-size:0.84rem;">∅ (Boş Küme)</span>';
+
+      setVisualEl.innerHTML = `
+        <div class="set-box">
+          <h4>HashSet (A)</h4>
+          <div class="chips">${renderChips(hashA)}</div>
+        </div>
+        <div class="set-box">
+          <h4>LinkedHashSet (A)</h4>
+          <div class="chips">${renderChips(linkedA)}</div>
+        </div>
+        <div class="set-box">
+          <h4>TreeSet (A)</h4>
+          <div class="chips">${renderChips(treeA)}</div>
+        </div>
+        <div class="set-box" style="border-color:var(--success);">
+          <h4 style="color:var(--success);">${opName}</h4>
+          <div class="chips">${renderChips(res, 'res')}</div>
+        </div>
+      `;
+    }
+
+    setAEl.addEventListener('input', () => JavaApp.setCode('java-code', buildCode()));
+    setBEl.addEventListener('input', () => JavaApp.setCode('java-code', buildCode()));
+    setImplEl.addEventListener('change', runSim);
+    setOpEl.addEventListener('change', runSim);
+    document.getElementById('runBtn').addEventListener('click', runSim);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      setAEl.value = 'Elma, Armut, Muz, Elma, Çilek';
+      setBEl.value = 'Muz, Kiraz, Armut, Kivi';
+      setImplEl.value = 'HashSet';
+      setOpEl.value = 'union';
+      runSim();
+    });
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '6_3', [
+      {
+        type: 'mcq',
+        question: 'Elemanların hem benzersiz olmasını hem de otomatik olarak küçükten büyüğe (doğal) sıralanmasını istiyorsak hangisini seçmeliyiz?',
+        options: ['HashSet', 'LinkedHashSet', 'TreeSet', 'ArrayList'],
+        answer: 2,
+        explanation: 'TreeSet, Red-Black Tree yapısını kullanarak elemanları doğal sıralama düzeninde (Comparable/Comparator) tutar.'
+      },
+      {
+        type: 'mcq',
+        question: 'İki kümenin kesişimini (her ikisinde de ortak olan elemanları) bulmak için hangi Set metodu kullanılır?',
+        options: ['addAll()', 'retainAll()', 'removeAll()', 'containsAll()'],
+        answer: 1,
+        explanation: 'kumeA.retainAll(kumeB) metodu yalnızca kumeB\'de de bulunan elemanları kumeA içinde tutar (kesişim).'
+      },
+      {
+        type: 'text',
+        question: 'HashSet\'e zaten var olan bir elemanı tekrar eklemeye çalıştığımızda add() metodu hangi boolean değeri döndürür?',
+        placeholder: 'true veya false',
+        answer: 'false',
+        explanation: 'Set koleksiyonunda eleman zaten mevcutsa ekleme yapılmaz ve add() metodu false döndürür.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kod çalıştırıldığında ekrana ne yazdırılır?',
+        code: 'Set<Integer> s = new LinkedHashSet<>();\ns.add(30); s.add(10); s.add(30); s.add(20);\nSystem.out.println(s);',
+        options: ['[10, 20, 30]', '[30, 10, 20]', '[30, 10, 30, 20]', '[20, 10, 30]'],
+        answer: 1,
+        explanation: 'LinkedHashSet tekrarlı 30\'u reddeder ve ilk eklenme sırasını ([30, 10, 20]) korur.'
+      }
+    ]);
+  </script>
+</body>
+</html>

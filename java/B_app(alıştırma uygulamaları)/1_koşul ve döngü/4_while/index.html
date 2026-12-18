@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1.4 while Döngüsü Laboratuvarı</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .mode-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .trace-wrap {
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .inf-alert {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🔄 <code>while</code> Döngüsü (Koşul Önce Kontrol Edilir)</h2>
+      <ul class="summary-list">
+        <li><code>while (koşul)</code> döngüsü, tekrar sayısı önceden kesin bilinmediğinde (ör. bir sayının basamaklarını ayırırken veya kullanıcı çıkana kadar) idealdir.</li>
+        <li>Koşul döngüye <strong>girmeden önce</strong> kontrol edilir; başlangıçta <code>false</code> ise döngü <strong>0 kez</strong> çalışır.</li>
+        <li><strong>En Sık Hata:</strong> Döngü gövdesinde sayaç/değişken güncellenmezse koşul hep <code>true</code> kalır ve <strong>sonsuz döngü</strong> oluşur!</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 <code>while</code> Döngüsü ve Basamak Toplamı Laboratuvarı</h2>
+      <div class="mode-bar">
+        <button class="mode-btn active" data-mode="counter">1. Sayaçlı while & Sonsuz Döngü Testi</button>
+        <button class="mode-btn" data-mode="digits">2. Sayı Basamak Toplamı (sayi &gt; 0, % 10, / 10)</button>
+      </div>
+
+      <div class="lab-grid">
+        <div>
+          <div id="panel-counter">
+            <div class="control-row">
+              <div class="control-group">
+                <label for="w-start">Başlangıç (sayac =)</label>
+                <input type="number" id="w-start" value="1">
+              </div>
+              <div class="control-group">
+                <label for="w-op">Koşul</label>
+                <select id="w-op">
+                  <option value="<">&lt;</option>
+                  <option value="<=" selected>&lt;=</option>
+                  <option value=">">&gt;</option>
+                  <option value=">=">&gt;=</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label for="w-limit">Sınır</label>
+                <input type="number" id="w-limit" value="5">
+              </div>
+              <div class="control-group">
+                <label for="w-step">Güncelleme (sayac +=)</label>
+                <input type="number" id="w-step" value="1">
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="w-forget">
+              <span style="color:var(--danger); font-weight:600;">⚠️ Güncelleme satırını unut (Sonsuz döngü simülasyonu!)</span>
+            </label>
+          </div>
+
+          <div id="panel-digits" style="display:none;">
+            <div class="control-group">
+              <label for="d-num">Pozitif Tam Sayı Girin (Örn: 4729)</label>
+              <input type="number" id="d-num" min="0" max="999999999" value="4729">
+            </div>
+            <p style="font-size:0.86rem; color:var(--muted);">
+              Her adımda <code>sayi % 10</code> ile son basamak alınır, <code>toplam</code>'a eklenir ve <code>sayi = sayi / 10</code> ile son basamak silinir.
+            </p>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-danger" id="btn-forget-demo">♾️ Güncellemeyi Unut Deneyi</button>
+          </div>
+
+          <div id="inf-alert-box"></div>
+
+          <div class="visual-box">
+            <div class="visual-title">📋 Adım Adım İzleme Tablosu (Trace Table)</div>
+            <div class="trace-wrap">
+              <table class="trace-table">
+                <thead id="trace-head"></thead>
+                <tbody id="trace-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>WhileLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="iter-badge">Tur: 0</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('1_4', '1.4 while Döngüsü Laboratuvarı');
+
+    const MAX_STEPS = 300;
+    let activeMode = 'counter';
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeMode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('panel-counter').style.display = activeMode === 'counter' ? 'block' : 'none';
+        document.getElementById('panel-digits').style.display = activeMode === 'digits' ? 'block' : 'none';
+        updateAndRun();
+      });
+    });
+
+    function evalCond(a, op, b) {
+      if (op === '<') return a < b;
+      if (op === '<=') return a <= b;
+      if (op === '>') return a > b;
+      if (op === '>=') return a >= b;
+      return false;
+    }
+
+    function updateAndRun() {
+      JavaApp.consoleClear('console');
+      document.getElementById('inf-alert-box').innerHTML = '';
+      const thead = document.getElementById('trace-head');
+      const tbody = document.getElementById('trace-body');
+
+      if (activeMode === 'counter') {
+        const start = parseInt(document.getElementById('w-start').value, 10) || 0;
+        const op = document.getElementById('w-op').value;
+        const limit = parseInt(document.getElementById('w-limit').value, 10) || 0;
+        const step = parseInt(document.getElementById('w-step').value, 10) || 0;
+        const forget = document.getElementById('w-forget').checked;
+
+        const updateLine = forget
+          ? `            // ⚠️ sayac güncellenmedi! Sonsuz döngü riski!`
+          : `            sayac += ${step};`;
+
+        const code = `public class WhileLab {
+    public static void main(String[] args) {
+        int sayac = ${start};
+
+        while (sayac ${op} ${limit}) {
+            System.out.println("sayac = " + sayac);
+${updateLine}
+        }
+        System.out.println("Döngü bitti. Son sayac = " + sayac);
+    }
+}`;
+        JavaApp.setCode('java-code', code);
+
+        thead.innerHTML = '<tr><th>Tur</th><th>sayac</th><th>Koşul</th><th>Sonraki sayac</th></tr>';
+        let sayac = start;
+        let tur = 0;
+        let hitLimit = false;
+        const rows = [];
+
+        while (evalCond(sayac, op, limit)) {
+          tur++;
+          if (tur > MAX_STEPS) {
+            hitLimit = true;
+            break;
+          }
+          if (tur <= 50) {
+            JavaApp.consoleLog('console', `sayac = ${sayac}`, 'out');
+          }
+          const nextVal = forget ? sayac : sayac + step;
+          if (rows.length < 30) {
+            rows.push(`<tr><td>${tur}</td><td>${sayac}</td><td>${sayac} ${op} ${limit} (true)</td><td>${forget ? sayac + ' (değişmedi!)' : nextVal}</td></tr>`);
+          }
+          sayac = nextVal;
+        }
+
+        if (hitLimit) {
+          JavaApp.consoleLog('console', `... (${MAX_STEPS} adımda otomatik durduruldu!)`, 'warn');
+          JavaApp.consoleLog('console', '❌ SONSUZ DÖNGÜ: Koşul hiçbir zaman false olmuyor!', 'err');
+          document.getElementById('inf-alert-box').innerHTML =
+            `<div class="inf-alert">♾️ Sonsuz Döngü Tespit Edildi! ${forget ? 'Güncelleme satırı unutulduğu için sayac hep ' + start + ' kaldı.' : 'Koşul ve güncelleme yönü uyuşmuyor.'}</div>`;
+          document.getElementById('iter-badge').textContent = `Sonsuz Döngü (> ${MAX_STEPS})`;
+        } else {
+          if (tur === 0) {
+            JavaApp.consoleLog('console', `(Koşul başlangıçta false: ${start} ${op} ${limit} → gövde 0 kez çalıştı)`, 'warn');
+          }
+          JavaApp.consoleLog('console', `Döngü bitti. Son sayac = ${sayac}`, 'info');
+          rows.push(`<tr><td>Bitiş</td><td>${sayac}</td><td>${sayac} ${op} ${limit} (false)</td><td>Döngü bitti</td></tr>`);
+          document.getElementById('iter-badge').textContent = `Toplam Tur: ${tur}`;
+        }
+        tbody.innerHTML = rows.join('');
+      } else {
+        let orig = parseInt(document.getElementById('d-num').value, 10);
+        if (Number.isNaN(orig) || orig < 0) orig = 0;
+
+        const code = `public class WhileLab {
+    public static void main(String[] args) {
+        int sayi = ${orig};
+        int toplam = 0;
+
+        while (sayi > 0) {
+            int basamak = sayi % 10;
+            toplam += basamak;
+            System.out.println("Basamak: " + basamak + " | Ara Toplam: " + toplam);
+            sayi = sayi / 10;
+        }
+        System.out.println("Basamaklar Toplamı = " + toplam);
+    }
+}`;
+        JavaApp.setCode('java-code', code);
+
+        thead.innerHTML = '<tr><th>Tur</th><th>sayi (giriş)</th><th>sayi % 10</th><th>toplam</th><th>sayi / 10</th></tr>';
+        let sayi = orig;
+        let toplam = 0;
+        let tur = 0;
+        const rows = [];
+
+        while (sayi > 0) {
+          tur++;
+          const bas = sayi % 10;
+          toplam += bas;
+          const nextSayi = Math.trunc(sayi / 10);
+          JavaApp.consoleLog('console', `Basamak: ${bas} | Ara Toplam: ${toplam}`, 'out');
+          rows.push(`<tr><td>${tur}</td><td>${sayi}</td><td>${bas}</td><td>${toplam}</td><td>${nextSayi}</td></tr>`);
+          sayi = nextSayi;
+        }
+
+        if (tur === 0) {
+          JavaApp.consoleLog('console', '(sayi = 0 olduğu için sayi > 0 koşulu false, döngü çalışmadı)', 'warn');
+        }
+        JavaApp.consoleLog('console', `Basamaklar Toplamı = ${toplam}`, 'info');
+        rows.push(`<tr><td>Bitiş</td><td>0</td><td>—</td><td>${toplam}</td><td>0 > 0 (false)</td></tr>`);
+        tbody.innerHTML = rows.join('');
+        document.getElementById('iter-badge').textContent = `Basamak Sayısı (Tur): ${tur}`;
+      }
+    }
+
+    ['w-start', 'w-op', 'w-limit', 'w-step', 'w-forget', 'd-num'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+      document.getElementById(id).addEventListener('change', updateAndRun);
+    });
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+
+    document.getElementById('btn-forget-demo').addEventListener('click', () => {
+      activeMode = 'counter';
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'counter'));
+      document.getElementById('panel-counter').style.display = 'block';
+      document.getElementById('panel-digits').style.display = 'none';
+      document.getElementById('w-start').value = 1;
+      document.getElementById('w-op').value = '<=';
+      document.getElementById('w-limit').value = 5;
+      document.getElementById('w-forget').checked = true;
+      updateAndRun();
+    });
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '1_4', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki while döngüsü kaç kez çalışır?',
+        code: 'int x = 10;\nwhile (x < 5) {\n    System.out.println(x);\n    x++;\n}',
+        answer: ['0'],
+        placeholder: 'Sayı yazın...',
+        explanation: 'while koşulu baştan kontrol edilir. 10 < 5 ilk anda false olduğu için döngü gövdesi 0 kez çalışır.'
+      },
+      {
+        type: 'text',
+        question: 'sayi = 538 için basamak toplamı while döngüsü bittiğinde toplam kaç olur?',
+        code: 'int sayi = 538, toplam = 0;\nwhile (sayi > 0) {\n    toplam += sayi % 10;\n    sayi /= 10;\n}',
+        answer: ['16'],
+        placeholder: 'Örn: 16',
+        explanation: 'Basamaklar sırasıyla 8, 3 ve 5 alınır: 8 + 3 + 5 = 16.'
+      },
+      {
+        type: 'mcq',
+        question: 'while döngüsünde sonsuz döngüye girmenin en yaygın sebebi nedir?',
+        options: [
+          'Koşulda == kullanmak',
+          'Döngü gövdesinde koşulu etkileyen değişkeni güncellemeyi unutmak',
+          'System.out.println kullanmak',
+          'int yerine double kullanmak'
+        ],
+        answer: 1,
+        explanation: 'Koşulda kullanılan sayaç veya değişken gövdede güncellenmezse koşul hep true kalır ve döngü bitmez.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'int n = 1;\nwhile (n < 10) {\n    n *= 2;\n}\nSystem.out.println(n);',
+        answer: ['16'],
+        placeholder: 'Tam sayı yazın...',
+        explanation: 'n sırasıyla 1 → 2 → 4 → 8 → 16 olur. 16 < 10 false olunca döngü biter ve 16 yazdırılır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

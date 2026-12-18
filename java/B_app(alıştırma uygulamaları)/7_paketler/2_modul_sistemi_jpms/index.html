@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>7.2 Java 9 Modül Sistemi (JPMS)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .mod-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+    }
+    .mod-box {
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      background: #fff;
+      padding: 10px 14px;
+      min-width: 175px;
+      font-family: monospace;
+      font-size: 0.84rem;
+    }
+    .mod-box h4 {
+      margin: 0 0 6px;
+      color: var(--primary-dark);
+      font-size: 0.9rem;
+    }
+    .pkg-pill {
+      display: block;
+      margin: 4px 0;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+    }
+    .pkg-pub { background: var(--success-soft); color: #166534; }
+    .pkg-priv { background: var(--danger-soft); color: #991b1b; }
+    .pkg-open { background: var(--warn-soft); color: #92400e; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🧩 Konu Özeti: Java Platform Modül Sistemi (JPMS — Java 9+)</h2>
+      <ul class="summary-list">
+        <li><strong><code>module-info.java</code>:</strong> Modülün kök dizininde bulunur; hangi modüllere bağımlı olduğunu (<code>requires</code>) ve hangi paketleri dışarı açtığını (<code>exports</code>) tanımlar.</li>
+        <li><strong>Güçlü Kapsülleme:</strong> Bir paket <code>exports</code> edilmemişse, içindeki sınıflar <code>public</code> olsa bile başka bir modülden <strong>erişilemez</strong>!</li>
+        <li><strong><code>requires transitive</code> ve <code>opens</code>:</strong> <code>requires transitive</code> bağımlılığı zincirleme aktarır. <code>opens</code> ise derleme zamanında değil, yalnızca çalışma zamanında <em>Reflection</em> erişimine izin verir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: <code>module-info.java</code> ve JPMS Erişim Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label>1. <code>com.kutuphane</code> Modülü Ayarları:</label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="expApi" checked>
+              <span><code>exports com.kutuphane.api;</code> (API paketini dışa aktar)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="expInternal">
+              <span><code>exports com.kutuphane.internal;</code> (Dahili paketi dışa aktar)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="reqTransitive">
+              <span><code>requires transitive java.sql;</code> (Zincirleme bağımlılık)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="opensModel">
+              <span><code>opens com.kutuphane.model;</code> (Reflection izni)</span>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>2. <code>com.uygulama</code> Modülü Ayarları:</label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="reqLib" checked>
+              <span><code>requires com.kutuphane;</code></span>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label for="targetAccess">3. <code>com.uygulama</code> Neye Erişmeye Çalışsın?</label>
+            <select id="targetAccess">
+              <option value="api">com.kutuphane.api.KitapServisi (public sınıf)</option>
+              <option value="internal">com.kutuphane.internal.GizliMotor (public sınıf!)</option>
+              <option value="sql">java.sql.Connection (transitive testi)</option>
+              <option value="reflect">Reflection ile com.kutuphane.model.Kitap</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ JPMS Derle &amp; Doğrula</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Modül Bağımlılık Diyagramı</div>
+            <div class="mod-diagram" id="modDiagram"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>module-info.java (Her İki Modül)</span>
+            <span>Java 9+ JPMS</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>javac / java Modül Çıktısı</span>
+            <span class="badge badge-success" id="statusBadge">Başarılı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('7_2', '7.2 Java 9 Modül Sistemi (JPMS)');
+
+    const expApiEl = document.getElementById('expApi');
+    const expInternalEl = document.getElementById('expInternal');
+    const reqTransEl = document.getElementById('reqTransitive');
+    const opensModelEl = document.getElementById('opensModel');
+    const reqLibEl = document.getElementById('reqLib');
+    const targetEl = document.getElementById('targetAccess');
+    const modDiagramEl = document.getElementById('modDiagram');
+    const statusBadgeEl = document.getElementById('statusBadge');
+
+    function buildCode() {
+      let libMod = `// com.kutuphane/module-info.java\nmodule com.kutuphane {\n`;
+      if (reqTransEl.checked) libMod += `    requires transitive java.sql;\n`;
+      if (expApiEl.checked) libMod += `    exports com.kutuphane.api;\n`;
+      if (expInternalEl.checked) libMod += `    exports com.kutuphane.internal;\n`;
+      if (opensModelEl.checked) libMod += `    opens com.kutuphane.model;\n`;
+      libMod += `}\n\n`;
+
+      let appMod = `// com.uygulama/module-info.java\nmodule com.uygulama {\n`;
+      if (reqLibEl.checked) appMod += `    requires com.kutuphane;\n`;
+      appMod += `}\n\n`;
+
+      const t = targetEl.value;
+      let usage = `// com.uygulama/Main.java\n`;
+      if (t === 'api') usage += `import com.kutuphane.api.KitapServisi;\n// KitapServisi.listele();`;
+      else if (t === 'internal') usage += `import com.kutuphane.internal.GizliMotor;\n// GizliMotor.calistir();`;
+      else if (t === 'sql') usage += `import java.sql.Connection;\n// Connection baglanti = KitapServisi.baglan();`;
+      else usage += `// Class.forName("com.kutuphane.model.Kitap").getDeclaredFields();`;
+
+      return libMod + appMod + usage;
+    }
+
+    function runSim() {
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+
+      const hasReq = reqLibEl.checked;
+      const expApi = expApiEl.checked;
+      const expInt = expInternalEl.checked;
+      const hasTrans = reqTransEl.checked;
+      const hasOpen = opensModelEl.checked;
+      const t = targetEl.value;
+
+      modDiagramEl.innerHTML = `
+        <div class="mod-box">
+          <h4>module com.uygulama</h4>
+          <span class="pkg-pill ${hasReq ? 'pkg-pub' : 'pkg-priv'}">${hasReq ? 'requires com.kutuphane' : 'Bağımlılık yok!'}</span>
+        </div>
+        <div style="font-size:1.3rem;font-weight:700;color:${hasReq ? 'var(--primary)' : 'var(--danger)'};">
+          ${hasReq ? '──▶' : '─✕─'}
+        </div>
+        <div class="mod-box">
+          <h4>module com.kutuphane</h4>
+          <span class="pkg-pill ${expApi ? 'pkg-pub' : 'pkg-priv'}">api (${expApi ? 'exported' : 'gizli'})</span>
+          <span class="pkg-pill ${expInt ? 'pkg-pub' : 'pkg-priv'}">internal (${expInt ? 'exported' : 'gizli'})</span>
+          <span class="pkg-pill ${hasOpen ? 'pkg-open' : 'pkg-priv'}">model (${hasOpen ? 'opens/reflect' : 'kapalı'})</span>
+        </div>
+      `;
+
+      let ok = false;
+      let errMsg = '';
+      let tip = '';
+
+      if (!hasReq) {
+        errMsg = `error: package com.kutuphane is not visible (module com.uygulama does not read module com.kutuphane)`;
+        tip = `com.uygulama içinde "requires com.kutuphane;" eklenmelidir.`;
+      } else if (t === 'api') {
+        if (expApi) ok = true;
+        else {
+          errMsg = `error: package com.kutuphane.api is not visible (package is declared in module com.kutuphane, which does not export it)`;
+          tip = `Sınıf public olsa bile paket exports edilmediği için erişilemez!`;
+        }
+      } else if (t === 'internal') {
+        if (expInt) ok = true;
+        else {
+          errMsg = `error: package com.kutuphane.internal is not visible (module com.kutuphane does not export it)`;
+          tip = `JPMS güçlü kapsülleme: GizliMotor public olsa bile internal paketi dışa aktarılmadığı için koruma altındadır.`;
+        }
+      } else if (t === 'sql') {
+        if (hasTrans) ok = true;
+        else {
+          errMsg = `error: package java.sql is not visible (module com.uygulama does not read java.sql)`;
+          tip = `com.kutuphane içinde "requires transitive java.sql;" eklendiğinde com.uygulama da otomatik olarak java.sql'i okuyabilir.`;
+        }
+      } else if (t === 'reflect') {
+        if (hasOpen) ok = true;
+        else {
+          errMsg = `java.lang.reflect.InaccessibleObjectException: Unable to make field private accessible: module com.kutuphane does not "opens com.kutuphane.model"`;
+          tip = `Çalışma zamanı Reflection (Spring, Hibernate, Jackson vb.) için "opens" yönergesi gerekir.`;
+        }
+      }
+
+      if (ok) {
+        statusBadgeEl.className = 'badge badge-success';
+        statusBadgeEl.textContent = 'JPMS Doğrulaması Başarılı';
+        JavaApp.consoleLog('console', `✅ Modül grafiği doğrulandı. Erişim izni onaylandı!`, 'out');
+        JavaApp.consoleLog('console', `Hedef (${t}) başarıyla çalıştırıldı.`, 'info');
+      } else {
+        statusBadgeEl.className = 'badge badge-danger';
+        statusBadgeEl.textContent = 'JPMS Erişim Hatası!';
+        JavaApp.consoleLog('console', errMsg, 'err');
+        JavaApp.consoleLog('console', `💡 ${tip}`, 'warn');
+      }
+    }
+
+    [expApiEl, expInternalEl, reqTransEl, opensModelEl, reqLibEl, targetEl].forEach(el => {
+      el.addEventListener('change', runSim);
+    });
+    document.getElementById('runBtn').addEventListener('click', runSim);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      expApiEl.checked = true;
+      expInternalEl.checked = false;
+      reqTransEl.checked = false;
+      opensModelEl.checked = false;
+      reqLibEl.checked = true;
+      targetEl.value = 'internal';
+      runSim();
+    });
+
+    targetEl.value = 'internal';
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '7_2', [
+      {
+        type: 'mcq',
+        question: 'JPMS\'te bir modül içindeki public bir sınıfa başka bir modülün erişebilmesi için ne şarttır?',
+        options: [
+          'Sadece sınıfın public olması yeterlidir',
+          'Sınıfın bulunduğu paketin exports edilmesi ve tüketen modülün requires ile bağımlılık bildirmesi gerekir',
+          'Sınıfın static olması gerekir',
+          'Sadece opens yazmak derleme zamanı erişimi için yeterlidir'
+        ],
+        answer: 1,
+        explanation: 'JPMS güçlü kapsülleme kuralına göre: üretici modül paketi exports etmeli, tüketici modül ise üreticiyi requires etmelidir.'
+      },
+      {
+        type: 'text',
+        question: 'Java 9+ modül tanımının yapıldığı özel dosyanın tam adı nedir?',
+        placeholder: 'örn. ...-info.java',
+        answer: 'module-info.java',
+        explanation: 'Her modülün kök klasöründe module-info.java dosyası bulunur.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir paketi derleme zamanında gizli tutup yalnızca çalışma zamanında Reflection erişimine açmak için hangi anahtar kelime kullanılır?',
+        options: ['exports', 'requires', 'opens', 'uses'],
+        answer: 2,
+        explanation: 'opens yönergesi bir pakete sadece çalışma zamanında (deep reflection) erişim izni verir.'
+      },
+      {
+        type: 'mcq',
+        question: 'A modülü "requires B;", B modülü ise "requires transitive C;" tanımlamışsa A modülü C\'ye erişebilir mi?',
+        options: [
+          'Evet, transitive sayesinde A dolaylı olarak C\'yi de okur',
+          'Hayır, A mutlaka C\'yi ayrı yazmalıdır',
+          'Yalnızca Reflection ile erişebilir',
+          'Derleme hatası oluşur'
+        ],
+        answer: 0,
+        explanation: 'requires transitive, bağımlılığı geçişli (zincirleme) hale getirir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4.2 - Rastgele Erişimli Dosyalar (RandomAccessFile & seek)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .byte-cell {
+      min-width: 54px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      text-align: center;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .byte-cell .b-pos {
+      background: #334155;
+      color: #fff;
+      font-size: 0.7rem;
+      padding: 2px 4px;
+      font-family: monospace;
+    }
+    .byte-cell .b-char {
+      padding: 6px 4px 2px;
+      font-weight: 700;
+      font-family: monospace;
+      font-size: 1rem;
+    }
+    .byte-cell .b-ascii {
+      font-size: 0.68rem;
+      color: var(--muted);
+      padding-bottom: 4px;
+      font-family: monospace;
+    }
+    .byte-cell.pointer {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+    }
+    .byte-cell.pointer .b-pos {
+      background: var(--primary);
+    }
+    .byte-cell.modified {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .byte-cell.modified .b-pos {
+      background: var(--success);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: <code>RandomAccessFile</code> ve Dosya İmleci (<code>seek</code>)</h2>
+      <ul class="summary-list">
+        <li><code>RandomAccessFile</code> dosyayı baştan sona okumak zorunda kalmadan, bir dizi gibi <strong>herhangi bir bayt konumuna</strong> doğrudan atlayarak okuma/yazma yapmamızı sağlar.</li>
+        <li>Açılış modları: <code>"r"</code> (yalnızca okuma) ve <code>"rw"</code> (okuma ve yazma).</li>
+        <li><code>raf.seek(long pos)</code> dosya imlecini (<strong>File Pointer</strong>) 0 tabanlı <code>pos</code> baytına taşır; <code>raf.getFilePointer()</code> imlecin anlık konumunu verir.</li>
+        <li>Okuma (<code>read()</code>) veya yazma (<code>writeBytes()</code>) işlemi yapıldığında dosya imleci okunan/yazılan bayt sayısı kadar otomatik ilerler.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 RandomAccessFile &amp; Bayt İmleci Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="op-mode">İşlem Türü</label>
+              <select id="op-mode">
+                <option value="read">seek(pos) + read() (Bayt Oku)</option>
+                <option value="write">seek(pos) + writeBytes(...) (Üzerine Yaz)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="pos-input"><code>seek(pos)</code> Bayt Pozisyonu</label>
+              <input type="number" id="pos-input" value="5" min="0" max="40">
+            </div>
+          </div>
+
+          <div class="control-group" id="write-group" style="display:none;">
+            <label for="write-str">Yazılacak ASCII Metin (örn. <code>JAVA</code> veya <code>99</code>)</label>
+            <input type="text" id="write-str" value="FILE!" maxlength="12">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-secondary" id="seek0-btn">⏮ seek(0)</button>
+            <button class="btn btn-secondary" id="reset-btn">🔄 Dosyayı Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="vis-title">Bayt Kutuları (veri.dat — 14 bayt | Tıklayarak seek yapın)</div>
+            <div class="array-cells" id="byte-visual"></div>
+            <div id="pointer-info" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>RastgeleErisimLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="status-badge" class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('4_2', '4.2 - Rastgele Erişimli Dosyalar (seek)');
+
+    const opMode = document.getElementById('op-mode');
+    const posInput = document.getElementById('pos-input');
+    const writeGroup = document.getElementById('write-group');
+    const writeStr = document.getElementById('write-str');
+    const byteVisual = document.getElementById('byte-visual');
+    const visTitle = document.getElementById('vis-title');
+    const pointerInfo = document.getElementById('pointer-info');
+    const statusBadge = document.getElementById('status-badge');
+
+    const INITIAL_STR = 'JAVA_DOSYA_LAB';
+    let bytes = Array.from(INITIAL_STR).map(ch => ch.charCodeAt(0));
+    let pointerPos = 5;
+    let modifiedIndices = [];
+
+    function updateCode() {
+      const mode = opMode.value;
+      const pos = Math.max(0, parseInt(posInput.value, 10) || 0);
+      writeGroup.style.display = mode === 'write' ? 'block' : 'none';
+
+      let actionCode = '';
+      if (mode === 'read') {
+        actionCode = `            raf.seek(${pos}); // Imleci ${pos}. bayta tasi
+            System.out.println("Okuma oncesi imlec: " + raf.getFilePointer());
+            int b = raf.read(); // 1 bayt oku (EOF ise -1)
+            if (b != -1) {
+                System.out.println("Okunan: '" + (char) b + "' (ASCII: " + b + ")");
+            } else {
+                System.out.println("Dosya sonu (EOF): -1");
+            }
+            System.out.println("Okuma sonrasi imlec: " + raf.getFilePointer());`;
+      } else {
+        const safeText = writeStr.value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        actionCode = `            raf.seek(${pos}); // Imleci ${pos}. bayta tasi
+            raf.writeBytes("${safeText}"); // ${writeStr.value.length} bayt yaz
+            System.out.println("Yazma sonrasi imlec: " + raf.getFilePointer());
+            System.out.println("Dosya uzunlugu: " + raf.length() + " bayt");`;
+      }
+
+      const code = `import java.io.*;
+
+public class RastgeleErisimLab {
+    public static void main(String[] args) {
+        try (RandomAccessFile raf = new RandomAccessFile("veri.dat", "rw")) {
+${actionCode}
+        } catch (IOException e) {
+            System.out.println("Hata: " + e.getMessage());
+        }
+    }
+}`;
+      JavaApp.setCode('java-code', code);
+    }
+
+    function renderBytes() {
+      visTitle.textContent = `Bayt Kutuları (veri.dat — ${bytes.length} bayt | Tıklayarak seek() yapın)`;
+      byteVisual.innerHTML = '';
+      bytes.forEach((code, i) => {
+        const ch = code >= 32 && code <= 126 ? String.fromCharCode(code) : '·';
+        const div = document.createElement('div');
+        let cls = 'byte-cell';
+        if (modifiedIndices.includes(i)) cls += ' modified';
+        if (i === pointerPos) cls += ' pointer';
+        div.className = cls;
+        div.innerHTML = `
+          <div class="b-pos">[${i}]${i === pointerPos ? ' ▼' : ''}</div>
+          <div class="b-char">${JavaApp.escapeHtml(ch)}</div>
+          <div class="b-ascii">${code}</div>
+        `;
+        div.title = `seek(${i}) yap`;
+        div.addEventListener('click', () => {
+          posInput.value = i;
+          runSim();
+        });
+        byteVisual.appendChild(div);
+      });
+
+      const asStr = bytes.map(c => (c >= 32 && c <= 126 ? String.fromCharCode(c) : '.')).join('');
+      pointerInfo.innerHTML = `<span class="badge">File Pointer: ${pointerPos}</span> <span class="badge badge-success">Dosya: "${JavaApp.escapeHtml(asStr)}" (${bytes.length} bayt)</span>`;
+    }
+
+    function runSim() {
+      updateCode();
+      const mode = opMode.value;
+      const pos = Math.max(0, parseInt(posInput.value, 10) || 0);
+      JavaApp.consoleClear('console');
+      modifiedIndices = [];
+
+      if (mode === 'read') {
+        JavaApp.consoleLog('console', `Okuma oncesi imlec: ${pos}`, 'info');
+        if (pos >= bytes.length) {
+          pointerPos = pos;
+          statusBadge.className = 'badge badge-warn';
+          statusBadge.textContent = 'EOF (-1)';
+          JavaApp.consoleLog('console', `Dosya sonu (EOF): -1`, 'warn');
+          JavaApp.consoleLog('console', `Okuma sonrasi imlec: ${pos}`, 'info');
+        } else {
+          const b = bytes[pos];
+          pointerPos = pos + 1;
+          statusBadge.className = 'badge badge-success';
+          statusBadge.textContent = 'Okundu';
+          JavaApp.consoleLog('console', `Okunan: '${String.fromCharCode(b)}' (ASCII: ${b})`, 'out');
+          JavaApp.consoleLog('console', `Okuma sonrasi imlec: ${pointerPos}`, 'info');
+        }
+      } else {
+        const text = writeStr.value;
+        // Eğer pos > bytes.length ise aradaki baytlar 0 (null byte) ile doldurulur
+        while (bytes.length < pos) bytes.push(0);
+        for (let i = 0; i < text.length; i++) {
+          bytes[pos + i] = text.charCodeAt(i) & 0xFF;
+          modifiedIndices.push(pos + i);
+        }
+        pointerPos = pos + text.length;
+        statusBadge.className = 'badge badge-success';
+        statusBadge.textContent = 'Yazıldı';
+        JavaApp.consoleLog('console', `Yazma sonrasi imlec: ${pointerPos}`, 'out');
+        JavaApp.consoleLog('console', `Dosya uzunlugu: ${bytes.length} bayt`, 'out');
+        const asStr = bytes.map(c => (c >= 32 && c <= 126 ? String.fromCharCode(c) : '.')).join('');
+        JavaApp.consoleLog('console', `Güncel dosya içeriği: "${asStr}"`, 'info');
+      }
+      renderBytes();
+    }
+
+    opMode.addEventListener('change', () => { updateCode(); });
+    posInput.addEventListener('input', updateCode);
+    writeStr.addEventListener('input', updateCode);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+    document.getElementById('seek0-btn').addEventListener('click', () => {
+      posInput.value = 0;
+      runSim();
+    });
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      bytes = Array.from(INITIAL_STR).map(ch => ch.charCodeAt(0));
+      posInput.value = 5;
+      opMode.value = 'read';
+      runSim();
+    });
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '4_2', [
+      {
+        type: 'mcq',
+        question: 'RandomAccessFile ile bir dosyayı hem okuma hem yazma modunda açmak için hangi mod stringi verilir?',
+        options: ['"r"', '"w"', '"rw"', '"a+"'],
+        answer: 2,
+        explanation: 'RandomAccessFile kurucusunda "r" sadece okuma, "rw" ise hem okuma hem yazma modunu açar.'
+      },
+      {
+        type: 'text',
+        question: '"ABCDEF" içeriğine sahip bir dosyada raf.seek(3); ardından (char) raf.read() çağrılırsa hangi harf okunur?',
+        answer: ['D'],
+        placeholder: 'Tek harf...',
+        explanation: 'Bayt pozisyonları 0 tabanlıdır: 0=A, 1=B, 2=C, 3=D. Bu yüzden seek(3) sonrası D okunur.'
+      },
+      {
+        type: 'text',
+        question: 'raf.seek(4) yaptıktan sonra raf.read() ile 1 bayt okunursa raf.getFilePointer() kaç döndürür?',
+        answer: ['5'],
+        placeholder: 'Sayısal değer...',
+        explanation: 'Her 1 baytlık read() işlemi dosya imlecini 1 bayt ileri taşır (4 -> 5).'
+      },
+      {
+        type: 'mcq',
+        question: 'RandomAccessFile.read() metodu dosya sonuna (EOF) ulaşıldığında hangi değeri döndürür?',
+        options: ['0', 'null', '-1', 'false'],
+        answer: 2,
+        explanation: 'read() metodu baytları 0..255 arası int olarak döndürür; dosya sonuna ulaşıldığında -1 döndürür.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8.6 Birim Testleri (JUnit 5)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .test-suite {
+      display: grid;
+      gap: 8px;
+    }
+    .test-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #fff;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+    .test-row.pass { border-color: var(--success); background: #f0fdf4; color: #166534; }
+    .test-row.fail { border-color: var(--danger); background: #fef2f2; color: #991b1b; }
+    .junit-bar {
+      height: 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: var(--success);
+    }
+    .junit-bar.fail { background: var(--danger); }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>✅ Konu Özeti: Birim Testleri (Unit Testing — JUnit 5)</h2>
+      <ul class="summary-list">
+        <li><strong><code>@Test</code> ve <code>@BeforeEach</code>:</strong> <code>@Test</code> anotasyonu metodun bir test senaryosu olduğunu belirtir. <code>@BeforeEach</code> ise her testten önce temiz bir başlangıç nesnesi hazırlar.</li>
+        <li><strong>Doğrulama (Assertions):</strong> <code>assertEquals(beklenen, gercek)</code> eşitlik kontrolü yapar; <code>assertTrue(kosul)</code> koşulun doğru olduğunu doğrular; <code>assertThrows(Hata.class, () -&gt; ...)</code> beklenen istisnanın fırlatıldığını test eder.</li>
+        <li><strong>Yeşil / Kırmızı Çubuk:</strong> Tüm testler geçtiğinde çubuk <strong>Yeşil (PASS)</strong>, tek bir assertion bile başarısız olursa <strong>Kırmızı (FAIL)</strong> olur ve beklenen/gerçekleşen farkı raporlanır.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: JUnit 5 Test Koşucusu (<code>BankaHesabiTest</code>)</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="initBal">Başlangıç Bakiyesi:</label>
+              <input type="number" id="initBal" value="1000">
+            </div>
+            <div class="control-group">
+              <label for="depositIn">Yatırılacak Tutar (<code>yatir</code>):</label>
+              <input type="number" id="depositIn" value="250">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="withdrawIn">Çekilecek Tutar (<code>cek</code>):</label>
+              <input type="number" id="withdrawIn" value="400">
+            </div>
+            <div class="control-group">
+              <label for="expectedIn">Testteki Beklenen Bakiye (<code>assertEquals</code>):</label>
+              <input type="number" id="expectedIn" value="850">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="overdrawIn"><code>assertThrows</code> için Aşırı Çekim Tutarı:</label>
+            <input type="number" id="overdrawIn" value="5000">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-success" id="runBtn">▶️ JUnit Testlerini Koş</button>
+            <button class="btn btn-danger" id="failPresetBtn">❌ Hatalı Beklenti Dene</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">JUnit 5 Test Sonuç Raporu</div>
+            <div class="junit-bar" id="junitBar"></div>
+            <div class="test-suite" id="testSuiteVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>BankaHesabiTest.java</span>
+            <span>org.junit.jupiter.api</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>JUnit Runner Çıktısı</span>
+            <span class="badge badge-success" id="statusBadge">3 / 3 PASS</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('8_6', '8.6 Birim Testleri (JUnit 5)');
+
+    const initBalEl = document.getElementById('initBal');
+    const depEl = document.getElementById('depositIn');
+    const wdEl = document.getElementById('withdrawIn');
+    const expEl = document.getElementById('expectedIn');
+    const overEl = document.getElementById('overdrawIn');
+    const junitBarEl = document.getElementById('junitBar');
+    const suiteVisualEl = document.getElementById('testSuiteVisual');
+    const statusBadgeEl = document.getElementById('statusBadge');
+
+    function buildCode() {
+      const initB = parseInt(initBalEl.value, 10) || 0;
+      const dep = parseInt(depEl.value, 10) || 0;
+      const wd = parseInt(wdEl.value, 10) || 0;
+      const exp = parseInt(expEl.value, 10) || 0;
+      const over = parseInt(overEl.value, 10) || 0;
+
+      return `import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+public class BankaHesabiTest {
+    BankaHesabi hesap;
+
+    @BeforeEach
+    void hazirla() {
+        hesap = new BankaHesabi(${initB});
+    }
+
+    @Test
+    void yatirVeCekSonrasiBakiyeDogruOlmali() {
+        hesap.yatir(${dep});
+        hesap.cek(${wd});
+        assertEquals(${exp}, hesap.getBakiye());
+    }
+
+    @Test
+    void bakiyePozitifKalmali() {
+        hesap.yatir(${dep});
+        hesap.cek(${wd});
+        assertTrue(hesap.getBakiye() > 0);
+    }
+
+    @Test
+    void yetersizBakiyeIstisnaFirlatmali() {
+        assertThrows(IllegalArgumentException.class, () -> {
+            hesap.cek(${over});
+        });
+    }
+}`;
+    }
+
+    function runTests() {
+      const initB = parseInt(initBalEl.value, 10) || 0;
+      const dep = parseInt(depEl.value, 10) || 0;
+      const wd = parseInt(wdEl.value, 10) || 0;
+      const exp = parseInt(expEl.value, 10) || 0;
+      const over = parseInt(overEl.value, 10) || 0;
+
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+
+      // Simüle edilen BankaHesabi mantığı
+      const actualAfter = initB + dep - wd;
+      const t1Pass = (wd <= initB + dep) && (actualAfter === exp);
+      const t1Msg = wd > initB + dep
+        ? `Beklenmeyen IllegalArgumentException (Bakiye yetersiz: ${initB + dep} < ${wd})`
+        : t1Pass
+          ? `expected: <${exp}>, actual: <${actualAfter}>`
+          : `AssertionFailedError: expected: <${exp}> but was: <${actualAfter}>`;
+
+      const t2Pass = (wd <= initB + dep) && (actualAfter > 0);
+      const t2Msg = wd > initB + dep
+        ? `Beklenmeyen IllegalArgumentException`
+        : t2Pass
+          ? `bakiye (${actualAfter}) > 0 -> true`
+          : `AssertionFailedError: expected: <true> but was: <false> (bakiye=${actualAfter})`;
+
+      const t3Pass = (over > initB) || (over < 0);
+      const t3Msg = t3Pass
+        ? `IllegalArgumentException başarıyla yakalandı (cek(${over}) > ${initB})`
+        : `AssertionFailedError: Expected IllegalArgumentException to be thrown, but nothing was thrown.`;
+
+      const results = [
+        { name: 'yatirVeCekSonrasiBakiyeDogruOlmali()', pass: t1Pass, msg: t1Msg },
+        { name: 'bakiyePozitifKalmali()', pass: t2Pass, msg: t2Msg },
+        { name: 'yetersizBakiyeIstisnaFirlatmali()', pass: t3Pass, msg: t3Msg }
+      ];
+
+      const passed = results.filter(r => r.pass).length;
+      const allPass = passed === results.length;
+
+      junitBarEl.className = allPass ? 'junit-bar' : 'junit-bar fail';
+      statusBadgeEl.className = allPass ? 'badge badge-success' : 'badge badge-danger';
+      statusBadgeEl.textContent = `${passed} / ${results.length} ${allPass ? 'PASS' : 'FAIL'}`;
+
+      suiteVisualEl.innerHTML = results.map(r => `
+        <div class="test-row ${r.pass ? 'pass' : 'fail'}">
+          <span>${r.pass ? '✅' : '❌'} ${r.name}</span>
+          <strong>${r.pass ? 'PASS' : 'FAIL'}</strong>
+        </div>
+      `).join('');
+
+      JavaApp.consoleLog('console', `JUnit Jupiter 5 — BankaHesabiTest koşuluyor...`, 'info');
+      results.forEach(r => {
+        JavaApp.consoleLog('console', `${r.pass ? '[PASS]' : '[FAIL]'} ${r.name} -> ${r.msg}`, r.pass ? 'out' : 'err');
+      });
+      JavaApp.consoleLog('console', `Özet: Toplam ${results.length} test | ${passed} başarılı, ${results.length - passed} başarısız.`, allPass ? 'out' : 'warn');
+    }
+
+    [initBalEl, depEl, wdEl, expEl, overEl].forEach(el => {
+      el.addEventListener('input', runTests);
+    });
+    document.getElementById('runBtn').addEventListener('click', runTests);
+    document.getElementById('failPresetBtn').addEventListener('click', () => {
+      initBalEl.value = 1000;
+      depEl.value = 250;
+      wdEl.value = 400;
+      expEl.value = 999; // Yanlış beklenti
+      overEl.value = 200; // İstisna fırlatmaz -> FAIL
+      runTests();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      initBalEl.value = 1000;
+      depEl.value = 250;
+      wdEl.value = 400;
+      expEl.value = 850;
+      overEl.value = 5000;
+      runTests();
+    });
+
+    runTests();
+
+    JavaApp.initQuiz('quiz-root', '8_6', [
+      {
+        type: 'mcq',
+        question: 'JUnit 5\'te bir metodun belirli bir istisna (Exception) fırlattığını doğrulamak için hangi assertion kullanılır?',
+        options: ['assertEquals()', 'assertNull()', 'assertThrows()', 'assertNotSame()'],
+        answer: 2,
+        explanation: 'assertThrows(BeklenenHata.class, () -> kod()) belirtilen istisna fırlatılırsa testi geçirir (PASS).'
+      },
+      {
+        type: 'mcq',
+        question: 'Her @Test metodundan önce otomatik olarak çalışıp ortak test nesnelerini sıfırlayan JUnit 5 anotasyonu hangisidir?',
+        options: ['@BeforeEach', '@AfterAll', '@Disabled', '@DisplayName'],
+        answer: 0,
+        explanation: '@BeforeEach anotasyonlu metot her bir @Test çalışmadan hemen önce tekrar çalıştırılır (test izolasyonu sağlar).'
+      },
+      {
+        type: 'text',
+        question: 'JUnit 5\'te bir metodun test metodu olduğunu işaretlemek için başına yazılan anotasyon nedir?',
+        placeholder: 'örn. @...',
+        answer: ['@test', 'test'],
+        explanation: '@Test anotasyonu JUnit motoruna bu metodun bir birim testi olarak çalıştırılacağını bildirir.'
+      },
+      {
+        type: 'mcq',
+        question: 'assertEquals(500, hesap.getBakiye()) çağrısında hesap.getBakiye() 450 döndürürse ne olur?',
+        options: [
+          'Test PASS olur',
+          'Test FAIL olur (expected: <500> but was: <450>)',
+          'Derleme hatası verir',
+          'Test atlanır (Skipped)'
+        ],
+        answer: 1,
+        explanation: 'Beklenen (500) ile gerçekleşen (450) değer uyuşmadığı için AssertionFailedError oluşur ve test FAIL (Kırmızı) olur.'
+      }
+    ]);
+  </script>
+</body>
+</html>

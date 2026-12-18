@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.1 Sınıf (Class) ve Nesne (Object)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .heap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .obj-card {
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .obj-card.selected {
+      border-color: var(--success);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+    .obj-head {
+      background: #1e3a8a;
+      color: #fff;
+      padding: 7px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+    }
+    .obj-card.selected .obj-head {
+      background: #15803d;
+    }
+    .obj-addr {
+      background: rgba(255,255,255,0.2);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+    }
+    .obj-body {
+      padding: 10px 12px;
+      font-family: Consolas, monospace;
+      font-size: 0.84rem;
+    }
+    .obj-field {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .obj-field:last-child { border-bottom: none; }
+    .obj-field span:first-child { color: var(--muted); }
+    .obj-field strong { color: var(--text); }
+    .stack-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stack-ref {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #1e3a8a;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Sınıf (Class) ve Nesne (Object)</h2>
+      <ul class="summary-list">
+        <li><strong>Sınıf (Class)</strong>, nesnelerin özelliklerini (<em>alanlar / fields</em>) ve davranışlarını (<em>metotlar / methods</em>) tanımlayan bir şablondur (taslak).</li>
+        <li><strong>Nesne (Object)</strong>, bir sınıftan <code>new</code> anahtar kelimesi ile bellekte (<strong>Heap</strong>) oluşturulan somut örnektir (<em>instance</em>).</li>
+        <li>Aynı sınıftan üretilen her nesne Heap bellekte <strong>kendi bağımsız alan kopyasını</strong> tutar; bir nesnenin alanını değiştirmek diğer nesneleri etkilemez.</li>
+        <li>Değişkenler (<code>araba1</code>, <code>araba2</code>) <strong>Stack</strong> alanında yalnızca Heap'teki nesnenin bellek adresini (referansını) saklar.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Heap &amp; Nesne Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="obj-select">Düzenlenecek Nesneyi Seç (Stack Referansı)</label>
+            <select id="obj-select"></select>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="inp-marka">marka (String)</label>
+              <input type="text" id="inp-marka" value="Togg">
+            </div>
+            <div class="control-group">
+              <label for="inp-model">model (String)</label>
+              <input type="text" id="inp-model" value="T10X">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="inp-renk">renk (String)</label>
+              <select id="inp-renk">
+                <option value="Anadolu Kırmızısı">Anadolu Kırmızısı</option>
+                <option value="Gemlik Mavisi">Gemlik Mavisi</option>
+                <option value="Kapadokya Beji">Kapadokya Beji</option>
+                <option value="Oltu Siyahı">Oltu Siyahı</option>
+                <option value="Pamukkale Beyazı">Pamukkale Beyazı</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="inp-hiz">hiz (int km/s)</label>
+              <input type="number" id="inp-hiz" min="0" max="300" step="10" value="80">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="inp-delta">Hızlanma Miktarı (<code>hizlan(artis)</code>)</label>
+            <input type="number" id="inp-delta" min="5" max="100" step="5" value="30">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-success" id="btn-accel">⚡ Seçili Nesneyi Hızlandır</button>
+            <button class="btn btn-warn" id="btn-new">➕ new Araba() Ekle</button>
+            <button class="btn btn-secondary" id="btn-reset">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Stack Referansları → Heap Nesneleri</div>
+            <div class="stack-strip" id="stack-strip"></div>
+            <div class="heap-grid" id="heap-grid"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Main.java</span>
+            <span class="badge">Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success" id="console-status">Çalıştırıldı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_1', '5.1 Sınıf (Class) ve Nesne (Object)');
+
+    const initialCars = () => [
+      { varName: 'araba1', addr: '0x1A4F', marka: 'Togg', model: 'T10X', renk: 'Anadolu Kırmızısı', hiz: 80, accelCalls: [] },
+      { varName: 'araba2', addr: '0x2B9C', marka: 'Toyota', model: 'Corolla', renk: 'Pamukkale Beyazı', hiz: 50, accelCalls: [] }
+    ];
+
+    let cars = initialCars();
+    let selectedIdx = 0;
+    const addrPool = ['0x3C2D', '0x4E8A', '0x5F1B'];
+
+    const elSelect = document.getElementById('obj-select');
+    const elMarka = document.getElementById('inp-marka');
+    const elModel = document.getElementById('inp-model');
+    const elRenk = document.getElementById('inp-renk');
+    const elHiz = document.getElementById('inp-hiz');
+    const elDelta = document.getElementById('inp-delta');
+
+    function populateSelect() {
+      elSelect.innerHTML = '';
+      cars.forEach((c, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${c.varName} (${c.marka} ${c.model}) — @${c.addr}`;
+        if (i === selectedIdx) opt.selected = true;
+        elSelect.appendChild(opt);
+      });
+    }
+
+    function syncInputsFromSelected() {
+      const c = cars[selectedIdx];
+      elMarka.value = c.marka;
+      elModel.value = c.model;
+      if ([...elRenk.options].some(o => o.value === c.renk)) {
+        elRenk.value = c.renk;
+      }
+      elHiz.value = c.hiz;
+    }
+
+    function syncSelectedFromInputs() {
+      const c = cars[selectedIdx];
+      c.marka = elMarka.value.trim() || 'Bilinmiyor';
+      c.model = elModel.value.trim() || 'Standart';
+      c.renk = elRenk.value;
+      c.hiz = Math.max(0, Math.min(350, parseInt(elHiz.value, 10) || 0));
+      populateSelect();
+    }
+
+    function buildJavaCode() {
+      const lines = [
+        'class Araba {',
+        '    String marka;',
+        '    String model;',
+        '    String renk;',
+        '    int hiz;',
+        '',
+        '    void hizlan(int artis) {',
+        '        hiz += artis;',
+        '    }',
+        '',
+        '    void bilgiYazdir() {',
+        '        System.out.println(marka + " " + model + " (" + renk + ") -> Hız: " + hiz + " km/s");',
+        '    }',
+        '}',
+        '',
+        'public class Main {',
+        '    public static void main(String[] args) {'
+      ];
+
+      cars.forEach((c, idx) => {
+        const baseHiz = c.hiz - c.accelCalls.reduce((a, b) => a + b, 0);
+        lines.push(`        // ${idx + 1}. Nesne Heap'te oluşturuluyor (${c.addr})`);
+        lines.push(`        Araba ${c.varName} = new Araba();`);
+        lines.push(`        ${c.varName}.marka = "${c.marka}";`);
+        lines.push(`        ${c.varName}.model = "${c.model}";`);
+        lines.push(`        ${c.varName}.renk = "${c.renk}";`);
+        lines.push(`        ${c.varName}.hiz = ${Math.max(0, baseHiz)};`);
+        c.accelCalls.forEach(d => {
+          lines.push(`        ${c.varName}.hizlan(${d});`);
+        });
+        lines.push('');
+      });
+
+      cars.forEach(c => {
+        lines.push(`        ${c.varName}.bilgiYazdir();`);
+      });
+
+      if (cars.length >= 2) {
+        lines.push(`        System.out.println("araba1 == araba2 ? " + (araba1 == araba2));`);
+      }
+
+      lines.push('    }');
+      lines.push('}');
+      return lines.join('\n');
+    }
+
+    function renderHeap() {
+      const stackEl = document.getElementById('stack-strip');
+      const heapEl = document.getElementById('heap-grid');
+
+      stackEl.innerHTML = cars.map((c, i) => `
+        <div class="stack-ref" style="${i === selectedIdx ? 'border-color:#16a34a;background:#dcfce7;color:#166534;' : ''}">
+          <strong>${c.varName}</strong> ➔ ${c.addr}
+        </div>
+      `).join('');
+
+      heapEl.innerHTML = cars.map((c, i) => `
+        <div class="obj-card ${i === selectedIdx ? 'selected' : ''}" data-idx="${i}" style="cursor:pointer;">
+          <div class="obj-head">
+            <span>Araba (${c.varName})</span>
+            <span class="obj-addr">${c.addr}</span>
+          </div>
+          <div class="obj-body">
+            <div class="obj-field"><span>marka</span><strong>"${JavaApp.escapeHtml(c.marka)}"</strong></div>
+            <div class="obj-field"><span>model</span><strong>"${JavaApp.escapeHtml(c.model)}"</strong></div>
+            <div class="obj-field"><span>renk</span><strong>"${JavaApp.escapeHtml(c.renk)}"</strong></div>
+            <div class="obj-field"><span>hiz</span><strong>${c.hiz} km/s</strong></div>
+          </div>
+        </div>
+      `).join('');
+
+      heapEl.querySelectorAll('.obj-card').forEach(card => {
+        card.addEventListener('click', () => {
+          selectedIdx = Number(card.dataset.idx);
+          populateSelect();
+          syncInputsFromSelected();
+          renderAll(false);
+        });
+      });
+    }
+
+    function runSimulation() {
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', `// Toplam ${cars.length} bağımsız Araba nesnesi Heap'te oluşturuldu.`, 'info');
+      cars.forEach(c => {
+        JavaApp.consoleLog('console', `${c.marka} ${c.model} (${c.renk}) -> Hız: ${c.hiz} km/s`, 'out');
+      });
+      if (cars.length >= 2) {
+        JavaApp.consoleLog('console', 'araba1 == araba2 ? false', 'warn');
+        JavaApp.consoleLog('console', '// Farklı bellek adreslerini (0x1A4F != 0x2B9C) işaret ettikleri için false döner.', 'info');
+      }
+    }
+
+    function renderAll(alsoRun = true) {
+      JavaApp.setCode('java-code', buildJavaCode());
+      renderHeap();
+      if (alsoRun) runSimulation();
+    }
+
+    elSelect.addEventListener('change', () => {
+      selectedIdx = Number(elSelect.value);
+      syncInputsFromSelected();
+      renderAll(false);
+    });
+
+    [elMarka, elModel, elRenk, elHiz].forEach(el => {
+      el.addEventListener('input', () => {
+        cars[selectedIdx].accelCalls = [];
+        syncSelectedFromInputs();
+        renderAll(false);
+      });
+      el.addEventListener('change', () => {
+        cars[selectedIdx].accelCalls = [];
+        syncSelectedFromInputs();
+        renderAll(false);
+      });
+    });
+
+    document.getElementById('run-btn').addEventListener('click', () => {
+      syncSelectedFromInputs();
+      renderAll(true);
+    });
+
+    document.getElementById('btn-accel').addEventListener('click', () => {
+      const delta = Math.max(1, parseInt(elDelta.value, 10) || 20);
+      const c = cars[selectedIdx];
+      c.hiz += delta;
+      c.accelCalls.push(delta);
+      elHiz.value = c.hiz;
+      populateSelect();
+      renderAll(true);
+    });
+
+    document.getElementById('btn-new').addEventListener('click', () => {
+      if (cars.length >= 4) {
+        JavaApp.consoleLog('console', 'Uyarı: Görsel düzen için en fazla 4 nesne eklenebilir.', 'warn');
+        return;
+      }
+      const nextNum = cars.length + 1;
+      const samples = [
+        { marka: 'BMW', model: 'i4', renk: 'Gemlik Mavisi', hiz: 120 },
+        { marka: 'Ford', model: 'Focus', renk: 'Oltu Siyahı', hiz: 60 }
+      ];
+      const pick = samples[(nextNum - 3) % samples.length];
+      cars.push({
+        varName: 'araba' + nextNum,
+        addr: addrPool[(nextNum - 3) % addrPool.length],
+        marka: pick.marka,
+        model: pick.model,
+        renk: pick.renk,
+        hiz: pick.hiz,
+        accelCalls: []
+      });
+      selectedIdx = cars.length - 1;
+      populateSelect();
+      syncInputsFromSelected();
+      renderAll(true);
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      cars = initialCars();
+      selectedIdx = 0;
+      populateSelect();
+      syncInputsFromSelected();
+      renderAll(true);
+    });
+
+    populateSelect();
+    syncInputsFromSelected();
+    renderAll(true);
+
+    JavaApp.initQuiz('quiz-root', '5_1', [
+      {
+        type: 'mcq',
+        question: 'Java\'da bir sınıftan yeni bir nesne (object) oluşturmak için hangi anahtar kelime kullanılır?',
+        options: ['create', 'new', 'class', 'object'],
+        answer: 1,
+        explanation: 'new anahtar kelimesi Heap bellekte nesne için yer ayırır ve kurucu metodu çağırır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kodun çıktısı ne olur?',
+        code: 'Araba a1 = new Araba();\nAraba a2 = new Araba();\na1.hiz = 100;\na2.hiz = 40;\na1.hiz = 150;\nSystem.out.println(a2.hiz);',
+        options: ['150', '100', '40', '0'],
+        answer: 2,
+        explanation: 'a1 ve a2 Heap\'te iki farklı nesnedir. a1.hiz değerini değiştirmek a2.hiz değerini etkilemez.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodda aynı bellek adresini paylaşan iki referans oluşturulmuştur. Konsola hangi sayı yazılır?',
+        code: 'Araba a1 = new Araba();\na1.hiz = 60;\nAraba a2 = a1; // Aynı nesneyi gösterir!\na2.hiz = 120;\nSystem.out.println(a1.hiz);',
+        answer: '120',
+        placeholder: 'Örn: 60',
+        explanation: 'Araba a2 = a1; yeni bir nesne oluşturmaz, aynı Heap adresini kopyalar. Bu nedenle a2 üzerinden yapılan değişiklik a1\'den de görünür.'
+      },
+      {
+        type: 'mcq',
+        question: 'Java bellek modelinde nesnelerin kendisi ve bu nesneleri gösteren yerel referans değişkenleri sırasıyla nerede tutulur?',
+        options: [
+          'Nesneler Stack\'te, referanslar Heap\'te',
+          'Nesneler Heap\'te, yerel referanslar Stack\'te',
+          'İkisi de yalnızca Stack\'te',
+          'İkisi de yalnızca sabit diskte'
+        ],
+        answer: 1,
+        explanation: 'new ile üretilen tüm nesneler Heap bellekte, metot içindeki yerel referans değişkenleri ise Stack bellekte tutulur.'
+      }
+    ]);
+  </script>
+</body>
+</html>

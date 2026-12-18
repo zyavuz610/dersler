@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8.1 İstisna Yönetimi (try-catch-finally)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .flow-blocks {
+      display: grid;
+      gap: 8px;
+    }
+    .flow-step {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: #fff;
+      font-family: monospace;
+      font-size: 0.86rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .flow-step.ran { border-color: var(--success); background: var(--success-soft); color: #166534; font-weight: 700; }
+    .flow-step.caught { border-color: var(--danger); background: var(--danger-soft); color: #991b1b; font-weight: 700; }
+    .flow-step.skipped { opacity: 0.45; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🛡️ Konu Özeti: İstisna Yönetimi (try - catch - finally)</h2>
+      <ul class="summary-list">
+        <li><strong><code>try</code> bloğu:</strong> Hata oluşturabilecek riskli kodlar buraya yazılır. Bir istisna fırlatıldığı anda <code>try</code> bloğunun geri kalanı atlanır.</li>
+        <li><strong><code>catch</code> blokları:</strong> Fırlatılan istisna türüne (<code>ArithmeticException</code>, <code>ArrayIndexOutOfBoundsException</code>, <code>NullPointerException</code>) uyan <strong>ilk</strong> <code>catch</code> bloğu çalışır. Özelden genele doğru sıralanmalıdır.</li>
+        <li><strong><code>finally</code> bloğu:</strong> Hata olsa da olmasa da <strong>her durumda çalışır</strong> (dosya/veritabanı bağlantısı kapatma gibi temizlik işleri için kullanılır).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: <code>try-catch-finally</code> Akış Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="scenario">Tetiklenecek Senaryo:</label>
+            <select id="scenario">
+              <option value="ok">✅ Hata Yok (Normal Akış)</option>
+              <option value="arith">💥 Sıfıra Bölme (ArithmeticException)</option>
+              <option value="index">💥 Dizi Sınır Aşımı (ArrayIndexOutOfBoundsException)</option>
+              <option value="null">💥 Null Referans (NullPointerException)</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="numA">Bölünen (a):</label>
+              <input type="number" id="numA" value="20">
+            </div>
+            <div class="control-group">
+              <label for="numB">Bölen (b):</label>
+              <input type="number" id="numB" value="0">
+            </div>
+            <div class="control-group">
+              <label for="arrIdx">Dizi İndeksi (0..2):</label>
+              <input type="number" id="arrIdx" value="1">
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="isNull">
+            <span><code>String metin = null;</code> yap (NullPointerException tetikle)</span>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ Çalıştır</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Blok Çalışma Akışı</div>
+            <div class="flow-blocks" id="flowVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>IstisnaLab.java</span>
+            <span>try / catch / finally</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge" id="statusBadge">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('8_1', '8.1 İstisna Yönetimi (try-catch-finally)');
+
+    const scenEl = document.getElementById('scenario');
+    const numAEl = document.getElementById('numA');
+    const numBEl = document.getElementById('numB');
+    const arrIdxEl = document.getElementById('arrIdx');
+    const isNullEl = document.getElementById('isNull');
+    const flowVisualEl = document.getElementById('flowVisual');
+    const statusBadgeEl = document.getElementById('statusBadge');
+
+    function buildCode() {
+      const a = parseInt(numAEl.value, 10) || 0;
+      const b = parseInt(numBEl.value, 10) || 0;
+      const idx = parseInt(arrIdxEl.value, 10) || 0;
+      const metinLit = isNullEl.checked ? 'null' : '"Java"';
+
+      return `public class IstisnaLab {
+    public static void main(String[] args) {
+        int[] dizi = {10, 20, 30};
+        String metin = ${metinLit};
+
+        try {
+            int sonuc = ${a} / ${b};
+            System.out.println("Bölme sonucu: " + sonuc);
+            System.out.println("Dizi[${idx}]: " + dizi[${idx}]);
+            System.out.println("Uzunluk: " + metin.length());
+        } catch (ArithmeticException e) {
+            System.out.println("HATA: Sıfıra bölme yapılamaz!");
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.out.println("HATA: Geçersiz dizi indeksi!");
+        } catch (NullPointerException e) {
+            System.out.println("HATA: null nesne üzerinde metot çağrıldı!");
+        } finally {
+            System.out.println("finally bloğu HER ZAMAN çalışır.");
+        }
+        System.out.println("Program güvenli şekilde devam etti.");
+    }
+}`;
+    }
+
+    function runSim() {
+      const a = parseInt(numAEl.value, 10) || 0;
+      const b = parseInt(numBEl.value, 10) || 0;
+      const idx = parseInt(arrIdxEl.value, 10) || 0;
+      const isNull = isNullEl.checked;
+      const dizi = [10, 20, 30];
+
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+
+      let caught = null;
+      let tryStatus = 'ran';
+
+      if (b === 0) {
+        caught = 'arith';
+        tryStatus = 'caught';
+        JavaApp.consoleLog('console', `HATA: Sıfıra bölme yapılamaz! (ArithmeticException: / by zero)`, 'err');
+      } else {
+        const res = Math.trunc(a / b);
+        JavaApp.consoleLog('console', `Bölme sonucu: ${res}`, 'out');
+        if (idx < 0 || idx >= dizi.length) {
+          caught = 'index';
+          tryStatus = 'caught';
+          JavaApp.consoleLog('console', `HATA: Geçersiz dizi indeksi! (Index ${idx} out of bounds for length 3)`, 'err');
+        } else {
+          JavaApp.consoleLog('console', `Dizi[${idx}]: ${dizi[idx]}`, 'out');
+          if (isNull) {
+            caught = 'null';
+            tryStatus = 'caught';
+            JavaApp.consoleLog('console', `HATA: null nesne üzerinde metot çağrıldı! (NullPointerException)`, 'err');
+          } else {
+            JavaApp.consoleLog('console', `Uzunluk: 4`, 'out');
+          }
+        }
+      }
+
+      JavaApp.consoleLog('console', `finally bloğu HER ZAMAN çalışır.`, 'warn');
+      JavaApp.consoleLog('console', `Program güvenli şekilde devam etti.`, 'info');
+
+      if (!caught) {
+        statusBadgeEl.className = 'badge badge-success';
+        statusBadgeEl.textContent = 'İstisna Yok';
+      } else {
+        statusBadgeEl.className = 'badge badge-danger';
+        statusBadgeEl.textContent = caught === 'arith' ? 'ArithmeticException' : caught === 'index' ? 'ArrayIndexOutOfBounds' : 'NullPointerException';
+      }
+
+      const steps = [
+        { name: 'try { ... }', cls: tryStatus, tag: caught ? '⚡ İstisna fırlattı' : '✅ Tamamlandı' },
+        { name: 'catch (ArithmeticException)', cls: caught === 'arith' ? 'caught' : 'skipped', tag: caught === 'arith' ? '🔴 Yakaladı' : 'Atlandı' },
+        { name: 'catch (ArrayIndexOutOfBoundsException)', cls: caught === 'index' ? 'caught' : 'skipped', tag: caught === 'index' ? '🔴 Yakaladı' : 'Atlandı' },
+        { name: 'catch (NullPointerException)', cls: caught === 'null' ? 'caught' : 'skipped', tag: caught === 'null' ? '🔴 Yakaladı' : 'Atlandı' },
+        { name: 'finally { ... }', cls: 'ran', tag: '✅ HER ZAMAN Çalıştı' }
+      ];
+
+      flowVisualEl.innerHTML = steps.map(s => `
+        <div class="flow-step ${s.cls}">
+          <span>${s.name}</span>
+          <span>${s.tag}</span>
+        </div>
+      `).join('');
+    }
+
+    scenEl.addEventListener('change', () => {
+      const s = scenEl.value;
+      if (s === 'ok') { numAEl.value = 20; numBEl.value = 4; arrIdxEl.value = 1; isNullEl.checked = false; }
+      else if (s === 'arith') { numAEl.value = 20; numBEl.value = 0; arrIdxEl.value = 1; isNullEl.checked = false; }
+      else if (s === 'index') { numAEl.value = 20; numBEl.value = 4; arrIdxEl.value = 5; isNullEl.checked = false; }
+      else if (s === 'null') { numAEl.value = 20; numBEl.value = 4; arrIdxEl.value = 1; isNullEl.checked = true; }
+      runSim();
+    });
+
+    [numAEl, numBEl, arrIdxEl, isNullEl].forEach(el => {
+      el.addEventListener('input', runSim);
+      el.addEventListener('change', runSim);
+    });
+    document.getElementById('runBtn').addEventListener('click', runSim);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      scenEl.value = 'arith';
+      numAEl.value = 20; numBEl.value = 0; arrIdxEl.value = 1; isNullEl.checked = false;
+      runSim();
+    });
+
+    scenEl.value = 'arith';
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '8_1', [
+      {
+        type: 'mcq',
+        question: 'try bloğu içinde hiçbir hata oluşmazsa finally bloğu çalışır mı?',
+        options: [
+          'Hayır, sadece hata olunca çalışır',
+          'Evet, hata olsa da olmasa da çalışır',
+          'Yalnızca catch bloğu yoksa çalışır',
+          'Derleme hatası verir'
+        ],
+        answer: 1,
+        explanation: 'finally bloğu kaynak temizliği için tasarlanmıştır ve try bloğu normal bitse de istisna fırlatsa da çalışır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Birden fazla catch bloğu yazılırken hangi sıralama kuralına uyulmalıdır?',
+        options: [
+          'Genel istisnalar (Exception) önce, özel istisnalar sonra',
+          'Özel (alt sınıf) istisnalar önce, genel (üst sınıf) istisnalar sonra',
+          'Alfabetik sıraya göre',
+          'Sıralama önemli değildir'
+        ],
+        answer: 1,
+        explanation: 'Exception en üste yazılırsa tüm hataları yakalar ve alttaki özel catch blokları erişilemez (unreachable) hale gelir, derleme hatası verir.'
+      },
+      {
+        type: 'text',
+        question: 'Bir tamsayıyı 0\'a böldüğümüzde (10 / 0) Java hangi istisna sınıfını fırlatır?',
+        placeholder: 'örn. ...Exception',
+        answer: 'arithmeticexception',
+        explanation: 'Tamsayı sıfıra bölme işlemi java.lang.ArithmeticException fırlatır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kodda metin = null iken metin.length() çağrılırsa ne fırlatılır?',
+        options: [
+          'StringIndexOutOfBoundsException',
+          'IllegalArgumentException',
+          'NullPointerException',
+          'NumberFormatException'
+        ],
+        answer: 2,
+        explanation: 'null referans üzerinde herhangi bir metot veya alan erişimi NullPointerException oluşturur.'
+      }
+    ]);
+  </script>
+</body>
+</html>

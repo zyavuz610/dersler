@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.7 Composition (HAS-A İlişkisi)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .outer-obj {
+      background: #eff6ff;
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: Consolas, monospace;
+      font-size: 0.84rem;
+    }
+    .inner-obj {
+      margin-top: 10px;
+      background: #fff;
+      border: 2px solid var(--warn);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .inner-obj.running {
+      border-color: var(--success);
+      background: #f0fdf4;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Composition (Bileşim / HAS-A İlişkisi)</h2>
+      <ul class="summary-list">
+        <li><strong>Composition (HAS-A)</strong>, bir sınıfın başka bir sınıfın nesnesini kendi alanı (<em>field</em>) olarak barındırmasıdır: <em>"Araba bir Motora <strong>sahiptir</strong> (Araba HAS-A Motor)"</em>.</li>
+        <li>Kalıtımdan (IS-A) farklı olarak, karmaşık nesneleri küçük ve yeniden kullanılabilir parçalardan oluşturmayı sağlar (<strong>"Favor composition over inheritance"</strong>).</li>
+        <li>Dış nesnedeki bir metot (<code>araba.calistir()</code>), işi iç nesnenin metoduna devreder (<em>delegation</em>: <code>motor.atesle()</code>).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Araba HAS-A Motor Bileşim Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="inp-araba">Araba Modeli</label>
+              <input type="text" id="inp-araba" value="Togg T10X">
+            </div>
+            <div class="control-group">
+              <label for="inp-yakit">Motor Yakıt Tipi</label>
+              <select id="inp-yakit">
+                <option value="Elektrik">Elektrik</option>
+                <option value="Benzin">Benzin</option>
+                <option value="Dizel">Dizel</option>
+                <option value="Hibrit">Hibrit</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="inp-bg">Motor Gücü (Beygir / HP)</label>
+              <input type="number" id="inp-bg" min="75" max="700" step="15" value="218">
+            </div>
+            <div class="control-group">
+              <label for="inp-action">Çağrılacak Araba Metodu</label>
+              <select id="inp-action">
+                <option value="start">araba.calistir() ➔ motor.atesle()</option>
+                <option value="drive">araba.calistir() + araba.sur()</option>
+                <option value="stop">araba.calistir() + araba.durdur()</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Nesne İçi Nesne (HAS-A) Yapısı</div>
+            <div class="outer-obj" id="has-a-box"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Motor.java, Araba.java &amp; Main.java</span>
+            <span class="badge">HAS-A Delegation</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_7', '5.7 Composition (HAS-A İlişkisi)');
+
+    const elAraba = document.getElementById('inp-araba');
+    const elYakit = document.getElementById('inp-yakit');
+    const elBg = document.getElementById('inp-bg');
+    const elAction = document.getElementById('inp-action');
+
+    function getState() {
+      return {
+        model: elAraba.value.trim() || 'Sedan',
+        yakit: elYakit.value,
+        bg: Math.max(50, parseInt(elBg.value, 10) || 150),
+        action: elAction.value
+      };
+    }
+
+    function buildCode() {
+      const { model, yakit, bg, action } = getState();
+      const calls = ['        araba.calistir();'];
+      if (action === 'drive') calls.push('        araba.sur();');
+      if (action === 'stop') calls.push('        araba.durdur();');
+
+      return [
+        'class Motor {',
+        '    private int beygirGucu;',
+        '    private String yakitTipi;',
+        '    private boolean calisiyor = false;',
+        '',
+        '    Motor(int beygirGucu, String yakitTipi) {',
+        '        this.beygirGucu = beygirGucu;',
+        '        this.yakitTipi = yakitTipi;',
+        '    }',
+        '',
+        '    void atesle() {',
+        '        calisiyor = true;',
+        '        System.out.println("  [Motor] " + yakitTipi + " motor (" + beygirGucu + " HP) ateşlendi!");',
+        '    }',
+        '',
+        '    void kapat() {',
+        '        calisiyor = false;',
+        '        System.out.println("  [Motor] Motor kapatıldı.");',
+        '    }',
+        '',
+        '    boolean isCalisiyor() { return calisiyor; }',
+        '}',
+        '',
+        'class Araba {',
+        '    private String model;',
+        '    private Motor motor; // HAS-A (Composition)',
+        '',
+        '    Araba(String model, Motor motor) {',
+        '        this.model = model;',
+        '        this.motor = motor;',
+        '    }',
+        '',
+        '    void calistir() {',
+        '        System.out.println("[Araba] " + model + " kontağı çevrildi...");',
+        '        motor.atesle(); // İşi iç nesneye devret (Delegation)',
+        '    }',
+        '',
+        '    void sur() {',
+        '        if (motor.isCalisiyor())',
+        '            System.out.println("[Araba] " + model + " yola çıktı! 🚗💨");',
+        '    }',
+        '',
+        '    void durdur() {',
+        '        System.out.println("[Araba] " + model + " park edildi.");',
+        '        motor.kapat();',
+        '    }',
+        '}',
+        '',
+        'public class Main {',
+        '    public static void main(String[] args) {',
+        `        Motor m = new Motor(${bg}, "${yakit}");`,
+        `        Araba araba = new Araba("${model}", m);`,
+        ...calls,
+        '    }',
+        '}'
+      ].join('\n');
+    }
+
+    function runSim() {
+      const { model, yakit, bg, action } = getState();
+      const running = action !== 'stop';
+
+      document.getElementById('has-a-box').innerHTML = `
+        <div><strong>🚗 Araba Nesnesi</strong> — model: "${JavaApp.escapeHtml(model)}"</div>
+        <div style="color:var(--muted);font-size:0.78rem;">HAS-A ➔ private Motor motor</div>
+        <div class="inner-obj ${running ? 'running' : ''}">
+          <div><strong>⚙️ Motor Nesnesi</strong> (${running ? '🟢 ÇALIŞIYOR' : '🔴 KAPALI'})</div>
+          <div>yakitTipi: "${JavaApp.escapeHtml(yakit)}" | beygirGucu: ${bg} HP</div>
+        </div>
+      `;
+
+      JavaApp.consoleClear('console');
+      JavaApp.consoleLog('console', `[Araba] ${model} kontağı çevrildi...`, 'out');
+      JavaApp.consoleLog('console', `  [Motor] ${yakit} motor (${bg} HP) ateşlendi!`, 'info');
+      if (action === 'drive') {
+        JavaApp.consoleLog('console', `[Araba] ${model} yola çıktı! 🚗💨`, 'out');
+      } else if (action === 'stop') {
+        JavaApp.consoleLog('console', `[Araba] ${model} park edildi.`, 'out');
+        JavaApp.consoleLog('console', `  [Motor] Motor kapatıldı.`, 'warn');
+      }
+    }
+
+    function update(run = true) {
+      JavaApp.setCode('java-code', buildCode());
+      if (run) runSim();
+    }
+
+    [elAraba, elYakit, elBg, elAction].forEach(el => {
+      el.addEventListener('input', () => update(false));
+      el.addEventListener('change', () => update(true));
+    });
+    document.getElementById('run-btn').addEventListener('click', () => update(true));
+    update(true);
+
+    JavaApp.initQuiz('quiz-root', '5_7', [
+      {
+        type: 'mcq',
+        question: '"Bilgisayar" sınıfının içinde "Islemci cpu;" alanı bulunması hangi nesne yönelimli ilişkiye örnektir?',
+        options: [
+          'IS-A (Kalıtım)',
+          'HAS-A (Composition / Bileşim)',
+          'Polimorfizm',
+          'Overloading'
+        ],
+        answer: 1,
+        explanation: 'Bir sınıfın başka bir sınıf nesnesini alan olarak barındırması HAS-A (Composition) ilişkisidir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Araba sınıfının Motor sınıfından extends ile kalıtım alması yerine Motor nesnesini alan olarak tutması neden daha doğrudur?',
+        options: [
+          'Araba bir Motor değildir, bir Motora sahiptir (HAS-A); bileşim daha esnek ve doğru modellemedir.',
+          'Java\'da sınıflar başka sınıflardan kalıtım alamaz.',
+          'Composition daha az bellek kullanır ama metot çağıramaz.',
+          'Motor sınıfı her zaman final olmak zorundadır.'
+        ],
+        answer: 0,
+        explanation: 'Kalıtım yalnızca gerçek IS-A ilişkileri içindir. "Araba bir motordur" yanlış, "Arabanın motoru vardır" (HAS-A) doğrudur.'
+      },
+      {
+        type: 'text',
+        question: 'Composition ilişkisi İngilizce hangi iki kelimelik kalıpla ifade edilir?',
+        answer: ['has-a', 'has a'],
+        placeholder: 'Örn: IS-A',
+        explanation: 'Composition "HAS-A" (sahiptir), kalıtım ise "IS-A" (bir türüdür) ilişkisi olarak adlandırılır.'
+      },
+      {
+        type: 'mcq',
+        question: 'araba.calistir() metodunun kendi içinde motor.atesle() metodunu çağırmasına ne ad verilir?',
+        options: ['Recursion', 'Delegation (Görev devri)', 'Shadowing', 'Casting'],
+        answer: 1,
+        explanation: 'Dış nesnenin bir işi içerdiği bileşen nesnesinin metoduna yönlendirmesine delegation (görev devri) denir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

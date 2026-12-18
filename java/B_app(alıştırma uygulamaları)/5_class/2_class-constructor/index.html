@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.2 Kurucu Metotlar (Constructor)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .chain-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .chain-node {
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+    }
+    .chain-node.start {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+    .chain-node.final {
+      border-color: var(--success);
+      background: var(--success-soft);
+    }
+    .chain-arrow {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 1.1rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Kurucu Metotlar (Constructor)</h2>
+      <ul class="summary-list">
+        <li><strong>Constructor (Kurucu Metot)</strong>, sınıf ile <strong>birebir aynı ada</strong> sahip, dönüş tipi (<code>void</code> dahi) bulunmayan ve nesne <code>new</code> ile oluşturulurken otomatik çalışan özel metottur.</li>
+        <li>Sınıfta hiç kurucu tanımlanmazsa Java derleyicisi parametresiz <strong>default constructor</strong> ekler; ancak en az bir parametreli kurucu yazarsanız default kurucu artık otomatik üretilmez.</li>
+        <li><strong>Constructor Overloading:</strong> Aynı sınıfta farklı parametre sayı/tiplerine sahip birden fazla kurucu tanımlanabilir.</li>
+        <li><strong><code>this(...)</code> Zincirleme:</strong> Bir kurucu, ilk satırında <code>this(...)</code> kullanarak aynı sınıftaki başka bir kurucuyu çağırıp kod tekrarını önleyebilir.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Constructor Overloading &amp; <code>this(...)</code> Çağrı Zinciri Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="ctor-mode">Çağrılacak Kurucu (Overload Seçimi)</label>
+            <select id="ctor-mode">
+              <option value="0">1) Parametresiz: new Ogrenci()</option>
+              <option value="1">2) 1 Parametreli: new Ogrenci(ad)</option>
+              <option value="2">3) 2 Parametreli: new Ogrenci(ad, bolum)</option>
+              <option value="3" selected>4) 3 Parametreli (Ana Kurucu): new Ogrenci(ad, bolum, not)</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="inp-ad">ad (String)</label>
+              <input type="text" id="inp-ad" value="Elif Yılmaz">
+            </div>
+            <div class="control-group">
+              <label for="inp-bolum">bolum (String)</label>
+              <input type="text" id="inp-bolum" value="Bilgisayar Müh.">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="inp-not">notOrt (double)</label>
+            <input type="number" id="inp-not" min="0" max="4" step="0.1" value="3.6">
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-chain" checked>
+            <span><code>this(...)</code> çağrı zincirini kullan (kod tekrarını önle)</span>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-secondary" id="btn-demo-0">0 Parametreli Dene</button>
+            <button class="btn btn-secondary" id="btn-demo-1">1 Parametreli Dene</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Kurucu Çağrı Sırası (Execution Trace)</div>
+            <div class="chain-flow" id="chain-flow"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Ogrenci.java &amp; Main.java</span>
+            <span class="badge">Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_2', '5.2 Kurucu Metotlar (Constructor)');
+
+    const elMode = document.getElementById('ctor-mode');
+    const elAd = document.getElementById('inp-ad');
+    const elBolum = document.getElementById('inp-bolum');
+    const elNot = document.getElementById('inp-not');
+    const elChain = document.getElementById('chk-chain');
+
+    function updateInputStates() {
+      const m = Number(elMode.value);
+      elAd.disabled = m < 1;
+      elBolum.disabled = m < 2;
+      elNot.disabled = m < 3;
+    }
+
+    function getParams() {
+      const m = Number(elMode.value);
+      const ad = elAd.value.trim() || 'İsimsiz';
+      const bolum = elBolum.value.trim() || 'Genel';
+      const notOrt = Math.max(0, Math.min(4, parseFloat(elNot.value) || 0)).toFixed(1);
+      return { m, ad, bolum, notOrt, useChain: elChain.checked };
+    }
+
+    function buildCode() {
+      const { m, ad, bolum, notOrt, useChain } = getParams();
+      let callExpr = 'new Ogrenci()';
+      if (m === 1) callExpr = `new Ogrenci("${ad}")`;
+      if (m === 2) callExpr = `new Ogrenci("${ad}", "${bolum}")`;
+      if (m === 3) callExpr = `new Ogrenci("${ad}", "${bolum}", ${notOrt})`;
+
+      if (useChain) {
+        return [
+          'class Ogrenci {',
+          '    String ad, bolum;',
+          '    double notOrt;',
+          '',
+          '    // 1) Parametresiz Kurucu',
+          '    Ogrenci() {',
+          '        this("İsimsiz");',
+          '        System.out.println("-> 0 parametreli kurucu tamamlandı");',
+          '    }',
+          '',
+          '    // 2) 1 Parametreli Kurucu',
+          '    Ogrenci(String ad) {',
+          '        this(ad, "Belirtilmedi");',
+          '        System.out.println("-> 1 parametreli kurucu tamamlandı");',
+          '    }',
+          '',
+          '    // 3) 2 Parametreli Kurucu',
+          '    Ogrenci(String ad, String bolum) {',
+          '        this(ad, bolum, 0.0);',
+          '        System.out.println("-> 2 parametreli kurucu tamamlandı");',
+          '    }',
+          '',
+          '    // 4) Ana Kurucu (3 Parametreli)',
+          '    Ogrenci(String ad, String bolum, double notOrt) {',
+          '        this.ad = ad;',
+          '        this.bolum = bolum;',
+          '        this.notOrt = notOrt;',
+          '        System.out.println("-> 3 parametreli ana kurucu çalıştı");',
+          '    }',
+          '}',
+          '',
+          'public class Main {',
+          '    public static void main(String[] args) {',
+          `        Ogrenci o1 = ${callExpr};`,
+          '        System.out.println("Sonuç: " + o1.ad + " | " + o1.bolum + " | GNO: " + o1.notOrt);',
+          '    }',
+          '}'
+        ].join('\n');
+      } else {
+        return [
+          'class Ogrenci {',
+          '    String ad, bolum;',
+          '    double notOrt;',
+          '',
+          '    Ogrenci() { ad = "İsimsiz"; bolum = "Belirtilmedi"; notOrt = 0.0; }',
+          '    Ogrenci(String ad) { this.ad = ad; bolum = "Belirtilmedi"; notOrt = 0.0; }',
+          '    Ogrenci(String ad, String bolum) { this.ad = ad; this.bolum = bolum; notOrt = 0.0; }',
+          '    Ogrenci(String ad, String bolum, double notOrt) {',
+          '        this.ad = ad; this.bolum = bolum; this.notOrt = notOrt;',
+          '    }',
+          '}',
+          '',
+          'public class Main {',
+          '    public static void main(String[] args) {',
+          `        Ogrenci o1 = ${callExpr};`,
+          '        System.out.println("Sonuç: " + o1.ad + " | " + o1.bolum + " | GNO: " + o1.notOrt);',
+          '    }',
+          '}'
+        ].join('\n');
+      }
+    }
+
+    function runSim() {
+      const { m, ad, bolum, notOrt, useChain } = getParams();
+      const finalAd = m >= 1 ? ad : 'İsimsiz';
+      const finalBolum = m >= 2 ? bolum : 'Belirtilmedi';
+      const finalNot = m >= 3 ? notOrt : '0.0';
+
+      JavaApp.consoleClear('console');
+      const chainEl = document.getElementById('chain-flow');
+
+      if (useChain) {
+        const steps = [];
+        if (m === 0) steps.push('Ogrenci()', 'this("İsimsiz")', 'this(ad, "Belirtilmedi")', 'this(ad, bolum, 0.0)');
+        else if (m === 1) steps.push(`Ogrenci("${ad}")`, 'this(ad, "Belirtilmedi")', 'this(ad, bolum, 0.0)');
+        else if (m === 2) steps.push(`Ogrenci("${ad}", "${bolum}")`, 'this(ad, bolum, 0.0)');
+        else steps.push(`Ogrenci("${ad}", "${bolum}", ${notOrt})`);
+
+        chainEl.innerHTML = steps.map((s, idx) => {
+          const cls = idx === 0 ? 'start' : (idx === steps.length - 1 ? 'final' : '');
+          const arrow = idx < steps.length - 1 ? '<span class="chain-arrow">➜</span>' : '';
+          return `<div class="chain-node ${cls}">${JavaApp.escapeHtml(s)}</div>${arrow}`;
+        }).join('');
+
+        JavaApp.consoleLog('console', '// this(...) her zaman ilk satırda çalıştığı için gövdeler içten dışa tamamlanır:', 'info');
+        JavaApp.consoleLog('console', '-> 3 parametreli ana kurucu çalıştı', 'out');
+        if (m <= 2) JavaApp.consoleLog('console', '-> 2 parametreli kurucu tamamlandı', 'out');
+        if (m <= 1) JavaApp.consoleLog('console', '-> 1 parametreli kurucu tamamlandı', 'out');
+        if (m === 0) JavaApp.consoleLog('console', '-> 0 parametreli kurucu tamamlandı', 'out');
+      } else {
+        chainEl.innerHTML = `<div class="chain-node final">Doğrudan ${m} parametreli kurucu çalıştı (zincir yok)</div>`;
+        JavaApp.consoleLog('console', `// ${m} parametreli kurucu doğrudan alanları atadı.`, 'info');
+      }
+
+      JavaApp.consoleLog('console', `Sonuç: ${finalAd} | ${finalBolum} | GNO: ${finalNot}`, 'out');
+    }
+
+    function update(run = false) {
+      updateInputStates();
+      JavaApp.setCode('java-code', buildCode());
+      if (run) runSim();
+    }
+
+    [elMode, elAd, elBolum, elNot, elChain].forEach(el => {
+      el.addEventListener('input', () => update(false));
+      el.addEventListener('change', () => update(true));
+    });
+
+    document.getElementById('run-btn').addEventListener('click', () => update(true));
+    document.getElementById('btn-demo-0').addEventListener('click', () => { elMode.value = '0'; elChain.checked = true; update(true); });
+    document.getElementById('btn-demo-1').addEventListener('click', () => { elMode.value = '1'; elChain.checked = true; update(true); });
+
+    update(true);
+
+    JavaApp.initQuiz('quiz-root', '5_2', [
+      {
+        type: 'mcq',
+        question: 'Bir kurucu metot (constructor) ile ilgili aşağıdakilerden hangisi DOĞRUDUR?',
+        options: [
+          'Dönüş tipi void olmak zorundadır.',
+          'Adı sınıf adıyla birebir aynıdır ve dönüş tipi yazılmaz.',
+          'Sadece bir sınıfta en fazla bir adet tanımlanabilir.',
+          'new kullanılmadan main dışından doğrudan çağrılabilir.'
+        ],
+        answer: 1,
+        explanation: 'Constructor metotları sınıf adıyla aynı isme sahiptir ve hiçbir dönüş tipi (void bile) almaz.'
+      },
+      {
+        type: 'mcq',
+        question: 'Sınıfa yalnızca Ogrenci(String ad) kurucusu eklendiğinde new Ogrenci() çağrısı yapılırsa ne olur?',
+        options: [
+          'Java yine de parametresiz default kurucuyu otomatik üretir.',
+          'Derleme hatası (compile-time error) oluşur.',
+          'Çalışma zamanında NullPointerException fırlatılır.',
+          'ad alanı boş string olarak atanır.'
+        ],
+        answer: 1,
+        explanation: 'Sınıfta herhangi bir kurucu tanımladığınızda Java artık otomatik default constructor üretmez.'
+      },
+      {
+        type: 'text',
+        question: 'Bir kurucu içinden aynı sınıftaki başka bir kurucuyu çağırmak için ilk satırda hangi anahtar kelime kullanılır?',
+        answer: ['this', 'this()'],
+        placeholder: 'Örn: super',
+        explanation: 'Aynı sınıftaki başka bir kurucuyu çağırmak için this(...) kullanılır ve kurucunun ilk ifadesi olmalıdır.'
+      },
+      {
+        type: 'mcq',
+        question: 'this(...) zincirinde A() kurucusu ilk satırda this(10) ile B(int x) kurucusunu çağırıyorsa, ekrana önce hangisinin println çıktısı yazılır?',
+        options: [
+          'Önce A() gövdesi, sonra B(int x) gövdesi',
+          'Önce B(int x) gövdesi, sonra A() gövdesi',
+          'Rastgele sırayla yazılır',
+          'Sadece A() gövdesi çalışır'
+        ],
+        answer: 1,
+        explanation: 'this(10) ilk satırda çalıştığı için önce B(int x) tamamlanır, ardından kontrol A() kurucusunun kalan satırlarına döner.'
+      }
+    ]);
+  </script>
+</body>
+</html>

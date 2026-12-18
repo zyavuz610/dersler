@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>0.4 Sabitler (final) ve Kaçış Karakterleri</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .base-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .base-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: Consolas, monospace;
+      font-size: 0.85rem;
+    }
+    .base-card strong {
+      display: block;
+      font-family: inherit;
+      font-size: 0.74rem;
+      color: #1e3a8a;
+      margin-bottom: 3px;
+    }
+    .esc-preview {
+      background: #090d16;
+      color: #4ade80;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 0.88rem;
+      white-space: pre;
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+    .chip-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      font-family: Consolas, monospace;
+      cursor: pointer;
+    }
+    .chip-btn:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🔒 Sabitler (<code>final</code>), Sayı Tabanları ve Kaçış Karakterleri</h2>
+      <ul class="summary-list">
+        <li><code>final</code> anahtar sözcüğü bir değişkeni <strong>sabite</strong> dönüştürür; ilk atamadan sonra yeniden değiştirilmeye çalışılırsa <strong>derleme hatası</strong> verir. Geleneksel olarak <code>BUYUK_HARF_ALT_CIZGI</code> ile adlandırılır.</li>
+        <li>Java'da tam sayı literalleri 4 tabanda yazılabilir: Decimal (<code>25</code>), Hexadecimal (<code>0x19</code>), Binary (<code>0b11001</code>) ve Octal (<code>031</code>).</li>
+        <li>Kaçış karakterleri (escape sequences): <code>\n</code> (yeni satır), <code>\t</code> (sekme), <code>\"</code> (çift tırnak), <code>\\</code> (ters eğik çizgi).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Sabitler, Sayı Tabanları ve Kaçış Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <h3>1) <code>final</code> Sabit Deneyi</h3>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="const-name">Sabit Adı</label>
+              <input type="text" id="const-name" value="KDV_ORANI">
+            </div>
+            <div class="control-group">
+              <label for="const-val">İlk Değer</label>
+              <input type="number" id="const-val" step="0.01" value="0.20">
+            </div>
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="try-reassign">
+            <span>Sabiti sonradan değiştirmeyi dene (<code>KDV_ORANI = 0.25;</code>)</span>
+          </label>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;">
+
+          <h3>2) Sayı Tabanları Dönüştürücü</h3>
+          <div class="control-group">
+            <label for="base-num">Pozitif Tam Sayı (0 – 4095)</label>
+            <input type="number" id="base-num" min="0" max="4095" value="42">
+          </div>
+          <div class="base-grid" id="base-cards"></div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;">
+
+          <h3>3) Kaçış Karakterleri Canlı Önizleyici</h3>
+          <div class="control-group">
+            <label for="esc-text">Java String İçeriği (Kaçış dizileri yazabilirsiniz)</label>
+            <input type="text" id="esc-text" value="C:\\okul\\java\nAd:\t\"Ali\"">
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            <button type="button" class="chip-btn" onclick="addEsc('\\n')">+ \n</button>
+            <button type="button" class="chip-btn" onclick="addEsc('\\t')">+ \t</button>
+            <button type="button" class="chip-btn" onclick="addEsc('\\&quot;')">+ \"</button>
+            <button type="button" class="chip-btn" onclick="addEsc('\\\\')">+ \\</button>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-danger" id="btn-trigger-err">🚫 final Hatasını Gör</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>SabitlerLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol / Derleyici Çıktısı</span>
+            <span id="status-badge">Derleme Başarılı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+
+          <div class="visual-box">
+            <div class="visual-title">✨ Kaçış Karakterleri Gerçek Çıktı Önizlemesi</div>
+            <div class="esc-preview" id="esc-preview"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('0_4', '0.4 Sabitler (final) ve Kaçış Karakterleri');
+
+    function addEsc(s) {
+      const inp = document.getElementById('esc-text');
+      inp.value += s;
+      updateAndRun();
+    }
+
+    function interpretJavaEscapes(str) {
+      let out = '';
+      for (let i = 0; i < str.length; i++) {
+        if (str[i] === '\\' && i + 1 < str.length) {
+          const nxt = str[i + 1];
+          if (nxt === 'n') { out += '\n'; i++; continue; }
+          if (nxt === 't') { out += '\t'; i++; continue; }
+          if (nxt === '"') { out += '"'; i++; continue; }
+          if (nxt === '\\') { out += '\\'; i++; continue; }
+        }
+        out += str[i];
+      }
+      return out;
+    }
+
+    function updateAndRun() {
+      const rawName = (document.getElementById('const-name').value || 'SABIT').replace(/[^A-Za-z0-9_$]/g, '_') || 'SABIT';
+      const constVal = document.getElementById('const-val').value || '0.20';
+      const tryReassign = document.getElementById('try-reassign').checked;
+
+      let n = parseInt(document.getElementById('base-num').value, 10);
+      if (Number.isNaN(n) || n < 0) n = 0;
+      if (n > 4095) n = 4095;
+
+      const decStr = n.toString(10);
+      const hexStr = '0x' + n.toString(16).toUpperCase();
+      const binStr = '0b' + n.toString(2);
+      const octStr = '0' + n.toString(8);
+
+      document.getElementById('base-cards').innerHTML = `
+        <div class="base-card"><strong>Decimal (10'luk)</strong>${decStr}</div>
+        <div class="base-card"><strong>Hex (16'lık)</strong>${hexStr}</div>
+        <div class="base-card"><strong>Binary (2'lik)</strong>${binStr}</div>
+        <div class="base-card"><strong>Octal (8'lik)</strong>${octStr}</div>
+      `;
+
+      const escRaw = document.getElementById('esc-text').value;
+      const escRendered = interpretJavaEscapes(escRaw);
+      document.getElementById('esc-preview').textContent = escRendered;
+
+      const reassignLine = tryReassign
+        ? `\n        ${rawName} = ${(Number(constVal) + 0.05).toFixed(2)}; // ❌ DERLEME HATASI!`
+        : '';
+
+      const code = `public class SabitlerLab {
+    public static void main(String[] args) {
+        final double ${rawName} = ${constVal};${reassignLine}
+        System.out.println("${rawName} = " + ${rawName});
+
+        // Aynı sayının 4 farklı tabanda Java literali:
+        int dec = ${decStr};
+        int hex = ${hexStr};
+        int bin = ${binStr};
+        int oct = ${octStr};
+        System.out.println("Hepsi decimal olarak: " + dec + ", " + hex + ", " + bin + ", " + oct);
+
+        // Kaçış karakterleri:
+        String metin = "${escRaw}";
+        System.out.println(metin);
+    }
+}`;
+
+      JavaApp.setCode('java-code', code);
+      JavaApp.consoleClear('console');
+
+      const badge = document.getElementById('status-badge');
+      if (tryReassign) {
+        badge.textContent = '❌ Derleme Hatası';
+        JavaApp.consoleLog('console', `SabitlerLab.java:4: error: cannot assign a value to final variable ${rawName}`, 'err');
+        JavaApp.consoleLog('console', `        ${rawName} = ${(Number(constVal) + 0.05).toFixed(2)};`, 'err');
+        JavaApp.consoleLog('console', '        ^', 'err');
+        JavaApp.consoleLog('console', '1 error — final değişkenlere ilk atamadan sonra yeni değer verilemez!', 'warn');
+      } else {
+        badge.textContent = '✅ Derleme Başarılı';
+        JavaApp.consoleLog('console', `${rawName} = ${constVal}`, 'out');
+        JavaApp.consoleLog('console', `Hepsi decimal olarak: ${decStr}, ${decStr}, ${decStr}, ${decStr}`, 'out');
+        escRendered.split('\n').forEach(line => JavaApp.consoleLog('console', line, 'out'));
+      }
+    }
+
+    ['const-name', 'const-val', 'try-reassign', 'base-num', 'esc-text'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+      document.getElementById(id).addEventListener('change', updateAndRun);
+    });
+
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+    document.getElementById('btn-trigger-err').addEventListener('click', () => {
+      document.getElementById('try-reassign').checked = true;
+      updateAndRun();
+    });
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '0_4', [
+      {
+        type: 'mcq',
+        question: 'final int MAX = 100; tanımından sonra MAX = 200; yazılırsa ne olur?',
+        options: [
+          'MAX değeri 200 olarak güncellenir',
+          'Derleme zamanı hatası (compile-time error) oluşur',
+          'Program çalışır ama uyarı verir',
+          'MAX değeri 0 olur'
+        ],
+        answer: 1,
+        explanation: 'final ile tanımlanan bir sabite ikinci kez değer atanamaz; Java derleyicisi bunu hata olarak reddeder.'
+      },
+      {
+        type: 'text',
+        question: 'int x = 0b1010; şeklinde tanımlanan ikili (binary) sayının onluk (decimal) değeri kaçtır?',
+        answer: ['10'],
+        placeholder: 'Örn: 10',
+        explanation: '0b1010 = 1×8 + 0×4 + 1×2 + 0×1 = 10.'
+      },
+      {
+        type: 'text',
+        question: 'int h = 0x10; şeklinde tanımlanan onaltılık (hexadecimal) sayının decimal değeri kaçtır?',
+        answer: ['16'],
+        placeholder: 'Örn: 16',
+        explanation: '0x10 (16\'lık tabanda 10) = 1×16 + 0×1 = 16.'
+      },
+      {
+        type: 'mcq',
+        question: 'String içinde çift tırnak (") karakterini ekrana yazdırmak için hangisi kullanılır?',
+        options: ['/"', '\\"', '""', '\'"'],
+        answer: 1,
+        explanation: '\\" kaçış dizisi String içinde metnin bitmeden çift tırnak karakteri yazılmasını sağlar.'
+      }
+    ]);
+  </script>
+</body>
+</html>

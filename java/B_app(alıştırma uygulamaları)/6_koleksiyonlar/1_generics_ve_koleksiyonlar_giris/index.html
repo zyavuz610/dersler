@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6.1 Generics ve Autoboxing</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .box-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 12px 0;
+    }
+    .generic-box {
+      border: 2px solid var(--primary);
+      border-radius: 12px;
+      background: #fff;
+      min-width: 190px;
+      overflow: hidden;
+      text-align: center;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
+    }
+    .generic-box.err {
+      border-color: var(--danger);
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.18);
+    }
+    .generic-box-head {
+      background: var(--primary);
+      color: #fff;
+      padding: 6px 12px;
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .generic-box.err .generic-box-head {
+      background: var(--danger);
+    }
+    .generic-box-body {
+      padding: 16px 12px;
+      font-family: monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .autobox-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .ab-pill {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.86rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .ab-pill.prim { border-color: #f59e0b; background: #fef3c7; color: #92400e; }
+    .ab-pill.wrap { border-color: #2563eb; background: #eff6ff; color: #1e40af; }
+    .ab-arrow { font-weight: 700; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📦 Konu Özeti: Generics (Jenerikler) ve Autoboxing</h2>
+      <ul class="summary-list">
+        <li><strong>Generics (<code>&lt;T&gt;</code>):</strong> Sınıfların ve metotların farklı veri tipleriyle <em>tip güvenli (type-safe)</em> biçimde çalışmasını sağlar. Yanlış tipte değer eklenmeye çalışıldığında hata çalışma zamanında değil, <strong>derleme zamanında (compile-time)</strong> yakalanır.</li>
+        <li><strong>İlkel Tipler ve Wrapper Sınıflar:</strong> Java koleksiyonları ve jenerikler ilkel tipleri (<code>int</code>, <code>double</code>) doğrudan tutamaz; bunların yerine sarmalayıcı (Wrapper) sınıflar (<code>Integer</code>, <code>Double</code>, <code>Boolean</code>) kullanılır.</li>
+        <li><strong>Autoboxing &amp; Unboxing:</strong> Java, <code>int</code> değerini otomatik olarak <code>Integer</code> nesnesine sarar (<strong>Autoboxing</strong>), işlem yaparken tekrar <code>int</code> değerine açar (<strong>Unboxing</strong>).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: <code>Kutu&lt;T&gt;</code> ve Autoboxing Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="typeParam">1. Jenerik Tip Parametresi (<code>Kutu&lt;T&gt;</code>):</label>
+            <select id="typeParam">
+              <option value="Integer">Integer (Tamsayı Wrapper)</option>
+              <option value="String">String (Metin)</option>
+              <option value="Double">Double (Ondalıklı Wrapper)</option>
+            </select>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="valueKind">2. Eklenecek Değerin Tipi:</label>
+              <select id="valueKind">
+                <option value="Integer">Integer / int (örn. 42)</option>
+                <option value="String">String (örn. "Java")</option>
+                <option value="Double">Double / double (örn. 3.14)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="valInput">3. Değer:</label>
+              <input type="text" id="valInput" value="42">
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="showAutobox" checked>
+            <span>Autoboxing / Unboxing adımını da simüle et (<code>int ↔ Integer</code>)</span>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ Derle ve Çalıştır</button>
+            <button class="btn btn-danger" id="mismatchBtn">⚠️ Yanlış Tip Dene</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Kutu&lt;T&gt; Bellek ve Tip Güvenliği Görünümü</div>
+            <div class="box-visual" id="boxVisual"></div>
+            <div id="autoboxVisual"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Main.java</span>
+            <span>Java Generics &amp; Autoboxing</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Derleyici / Konsol Çıktısı</span>
+            <span id="statusBadge" class="badge badge-success">Derleme Başarılı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('6_1', '6.1 Generics ve Autoboxing');
+
+    const typeParamEl = document.getElementById('typeParam');
+    const valueKindEl = document.getElementById('valueKind');
+    const valInputEl = document.getElementById('valInput');
+    const showAutoboxEl = document.getElementById('showAutobox');
+    const boxVisualEl = document.getElementById('boxVisual');
+    const autoboxVisualEl = document.getElementById('autoboxVisual');
+    const statusBadgeEl = document.getElementById('statusBadge');
+
+    const defaultsByKind = {
+      Integer: '42',
+      String: 'Merhaba Java',
+      Double: '3.14'
+    };
+
+    function formatLiteral(kind, raw) {
+      const s = raw.trim();
+      if (kind === 'String') {
+        const clean = s.replace(/^"+|"+$/g, '');
+        return `"${clean}"`;
+      }
+      if (kind === 'Integer') {
+        const n = parseInt(s, 10);
+        return Number.isNaN(n) ? '42' : String(n);
+      }
+      if (kind === 'Double') {
+        const n = parseFloat(s.replace(',', '.'));
+        if (Number.isNaN(n)) return '3.14';
+        return Number.isInteger(n) ? n.toFixed(1) : String(n);
+      }
+      return s;
+    }
+
+    function buildCode() {
+      const T = typeParamEl.value;
+      const kind = valueKindEl.value;
+      const lit = formatLiteral(kind, valInputEl.value);
+      const autobox = showAutoboxEl.checked;
+
+      let code = `class Kutu<T> {\n`;
+      code += `    private T icerik;\n`;
+      code += `    public void koy(T icerik) { this.icerik = icerik; }\n`;
+      code += `    public T al() { return icerik; }\n`;
+      code += `}\n\n`;
+      code += `public class Main {\n`;
+      code += `    public static void main(String[] args) {\n`;
+      code += `        Kutu<${T}> kutu = new Kutu<>();\n`;
+      code += `        kutu.koy(${lit}); // Beklenen tip: ${T}\n`;
+      code += `        ${T} deger = kutu.al();\n`;
+      code += `        System.out.println("Kutu içeriği: " + deger);\n`;
+
+      if (autobox) {
+        if (T === 'Integer') {
+          code += `\n        // Autoboxing (int -> Integer) ve Unboxing (Integer -> int)\n`;
+          code += `        int ilkel = 10;\n`;
+          code += `        Integer sarili = ilkel;        // Autoboxing\n`;
+          code += `        int toplam = sarili + kutu.al(); // Unboxing\n`;
+          code += `        System.out.println("Unboxing toplamı: " + toplam);\n`;
+        } else if (T === 'Double') {
+          code += `\n        // Autoboxing (double -> Double) ve Unboxing (Double -> double)\n`;
+          code += `        double ek = 1.5;\n`;
+          code += `        Double sarili = ek;            // Autoboxing\n`;
+          code += `        double toplam = sarili + kutu.al(); // Unboxing\n`;
+          code += `        System.out.println("Unboxing toplamı: " + toplam);\n`;
+        } else {
+          code += `\n        // String zaten referans tiptir; Wrapper örneği:\n`;
+          code += `        Integer uzunluk = deger.length(); // int -> Integer (Autoboxing)\n`;
+          code += `        int cift = uzunluk * 2;           // Integer -> int (Unboxing)\n`;
+          code += `        System.out.println("Uzunluk * 2: " + cift);\n`;
+        }
+      }
+      code += `    }\n}`;
+      return code;
+    }
+
+    function updatePreviewAndRun() {
+      const T = typeParamEl.value;
+      const kind = valueKindEl.value;
+      const lit = formatLiteral(kind, valInputEl.value);
+      const isMatch = (T === kind);
+
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+
+      if (!isMatch) {
+        statusBadgeEl.className = 'badge badge-danger';
+        statusBadgeEl.textContent = 'Derleme Hatası!';
+        JavaApp.consoleLog('console', `Main.java:10: error: incompatible types: ${kind} cannot be converted to ${T}`, 'err');
+        JavaApp.consoleLog('console', `        kutu.koy(${lit});`, 'err');
+        JavaApp.consoleLog('console', `                 ^`, 'err');
+        JavaApp.consoleLog('console', `1 error (Generics sayesinde hata çalışma zamanından önce engellendi!)`, 'warn');
+
+        boxVisualEl.innerHTML = `
+          <div class="generic-box err">
+            <div class="generic-box-head">Kutu&lt;${T}&gt;</div>
+            <div class="generic-box-body" style="color:var(--danger);">
+              ❌ Reddedildi!<br>
+              <small style="font-weight:500;">Gelen: ${kind} (${JavaApp.escapeHtml(lit)})</small>
+            </div>
+          </div>
+        `;
+        autoboxVisualEl.innerHTML = '';
+        return;
+      }
+
+      statusBadgeEl.className = 'badge badge-success';
+      statusBadgeEl.textContent = 'Derleme Başarılı';
+
+      const displayVal = kind === 'String' ? lit.slice(1, -1) : lit;
+      JavaApp.consoleLog('console', `Kutu içeriği: ${displayVal}`, 'out');
+
+      boxVisualEl.innerHTML = `
+        <div class="generic-box">
+          <div class="generic-box-head">Kutu&lt;${T}&gt;</div>
+          <div class="generic-box-body">
+            ${JavaApp.escapeHtml(lit)}<br>
+            <small style="color:var(--success);font-weight:600;">✅ Tip Uyumlu (${T})</small>
+          </div>
+        </div>
+      `;
+
+      if (showAutoboxEl.checked) {
+        if (T === 'Integer') {
+          const num = parseInt(lit, 10);
+          JavaApp.consoleLog('console', `Unboxing toplamı: ${10 + num}`, 'info');
+          autoboxVisualEl.innerHTML = `
+            <div class="autobox-flow">
+              <span class="ab-pill prim">int ilkel = 10</span>
+              <span class="ab-arrow">── Autoboxing ──▶</span>
+              <span class="ab-pill wrap">Integer.valueOf(10)</span>
+              <span class="ab-arrow">── Unboxing ──▶</span>
+              <span class="ab-pill prim">10 + ${num} = ${10 + num}</span>
+            </div>
+          `;
+        } else if (T === 'Double') {
+          const num = parseFloat(lit);
+          const sum = Number((1.5 + num).toFixed(4));
+          JavaApp.consoleLog('console', `Unboxing toplamı: ${sum}`, 'info');
+          autoboxVisualEl.innerHTML = `
+            <div class="autobox-flow">
+              <span class="ab-pill prim">double ek = 1.5</span>
+              <span class="ab-arrow">── Autoboxing ──▶</span>
+              <span class="ab-pill wrap">Double.valueOf(1.5)</span>
+              <span class="ab-arrow">── Unboxing ──▶</span>
+              <span class="ab-pill prim">1.5 + ${num} = ${sum}</span>
+            </div>
+          `;
+        } else {
+          const len = displayVal.length;
+          JavaApp.consoleLog('console', `Uzunluk * 2: ${len * 2}`, 'info');
+          autoboxVisualEl.innerHTML = `
+            <div class="autobox-flow">
+              <span class="ab-pill prim">int length = ${len}</span>
+              <span class="ab-arrow">── Autoboxing ──▶</span>
+              <span class="ab-pill wrap">Integer(${len})</span>
+              <span class="ab-arrow">── Unboxing ──▶</span>
+              <span class="ab-pill prim">${len} * 2 = ${len * 2}</span>
+            </div>
+          `;
+        }
+      } else {
+        autoboxVisualEl.innerHTML = '';
+      }
+    }
+
+    typeParamEl.addEventListener('change', () => {
+      valueKindEl.value = typeParamEl.value;
+      valInputEl.value = defaultsByKind[typeParamEl.value];
+      updatePreviewAndRun();
+    });
+
+    valueKindEl.addEventListener('change', () => {
+      valInputEl.value = defaultsByKind[valueKindEl.value];
+      updatePreviewAndRun();
+    });
+
+    valInputEl.addEventListener('input', () => JavaApp.setCode('java-code', buildCode()));
+    showAutoboxEl.addEventListener('change', updatePreviewAndRun);
+
+    document.getElementById('runBtn').addEventListener('click', updatePreviewAndRun);
+    document.getElementById('mismatchBtn').addEventListener('click', () => {
+      const T = typeParamEl.value;
+      const wrong = T === 'Integer' ? 'String' : 'Integer';
+      valueKindEl.value = wrong;
+      valInputEl.value = defaultsByKind[wrong];
+      updatePreviewAndRun();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      typeParamEl.value = 'Integer';
+      valueKindEl.value = 'Integer';
+      valInputEl.value = '42';
+      showAutoboxEl.checked = true;
+      updatePreviewAndRun();
+    });
+
+    updatePreviewAndRun();
+
+    JavaApp.initQuiz('quiz-root', '6_1', [
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki tanımlamalardan hangisi Java\'da geçerli bir jenerik (generic) liste tanımıdır?',
+        options: [
+          'ArrayList<int> sayilar = new ArrayList<>();',
+          'ArrayList<Integer> sayilar = new ArrayList<>();',
+          'ArrayList<double> oranlar = new ArrayList<>();',
+          'ArrayList<boolean> durumlar = new ArrayList<>();'
+        ],
+        answer: 1,
+        explanation: 'Java jenerikleri ilkel tipleri (int, double, boolean) kabul etmez; mutlaka Integer, Double, Boolean gibi Wrapper sınıflar kullanılmalıdır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Kutu<String> k = new Kutu<>(); tanımlandıktan sonra k.koy(123); yazılırsa ne olur?',
+        options: [
+          '123 otomatik olarak "123" String\'ine dönüşür',
+          'Program çalışır ama çalışma zamanında ClassCastException fırlatır',
+          'Derleme zamanında (compile-time) tip uyumsuzluğu hatası verir',
+          'k.al() metodu null döndürür'
+        ],
+        answer: 2,
+        explanation: 'Generics\'in en büyük avantajı tip güvenliğini derleme zamanında (compile-time) sağlamasıdır.'
+      },
+      {
+        type: 'text',
+        question: 'İlkel (primitive) bir int değerinin otomatik olarak Integer nesnesine dönüştürülmesine Java\'da ne ad verilir?',
+        placeholder: 'İngilizce terimi yazın (örn. ...boxing)',
+        answer: ['autoboxing', 'auto-boxing'],
+        explanation: 'int -> Integer dönüşümüne Autoboxing, Integer -> int dönüşümüne ise Unboxing denir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kod parçasında hangi satırda Unboxing gerçekleşir?',
+        code: 'Integer a = 25;       // Satır 1\nint b = a + 5;        // Satır 2',
+        options: [
+          'Sadece Satır 1',
+          'Sadece Satır 2',
+          'Her iki satırda da',
+          'Hiçbirinde'
+        ],
+        answer: 1,
+        explanation: 'Satır 1\'de 25 (int) -> Integer dönüşümü Autoboxing\'dir. Satır 2\'de a (Integer) toplama işlemi için int\'e açılır (Unboxing).'
+      }
+    ]);
+  </script>
+</body>
+</html>

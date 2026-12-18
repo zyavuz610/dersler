@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.3 static Üyeler ve Metotlar</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .mem-split {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 700px) { .mem-split { grid-template-columns: 1fr; } }
+    .mem-box {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+    }
+    .mem-box.static-area {
+      border-color: #7c3aed;
+      background: #f5f3ff;
+    }
+    .mem-box h4 {
+      margin: 0 0 8px;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .static-counter {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #6d28d9;
+      font-family: Consolas, monospace;
+      text-align: center;
+      padding: 10px;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #ddd6fe;
+    }
+    .mini-objs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 8px;
+    }
+    .mini-obj {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 8px;
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: <code>static</code> Üyeler ve Metotlar</h2>
+      <ul class="summary-list">
+        <li><code>static</code> değişkenler nesneye değil <strong>sınıfa aittir</strong>; bellekten yalnızca <strong>bir kopya</strong> ayrılır ve o sınıftan üretilen tüm nesneler bu değeri paylaşır.</li>
+        <li><code>static</code> olmayan (instance) alanlar ise her yeni nesnede (<code>new</code>) bağımsız olarak oluşturulur (örneğin her kullanıcının kendi <code>id</code> ve <code>ad</code> bilgisi).</li>
+        <li><code>static</code> metotlar nesne oluşturmadan <code>SinifAdi.metot()</code> şeklinde çağrılabilir (örn: <code>Math.sqrt(16)</code>).</li>
+        <li><strong>Kritik Kural:</strong> Bir <code>static</code> metot içinden, nesne referansı olmadan <code>non-static</code> bir alana veya metoda doğrudan erişilemez (<em>derleme hatası</em>).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Paylaşılan <code>static</code> Sayaç &amp; Erişim Hatası Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="inp-name">Yeni Kullanıcı Adı</label>
+            <input type="text" id="inp-name" value="Zeynep">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-success" id="btn-add">➕ new Kullanici() Oluştur</button>
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-secondary" id="btn-reset">🔄 Sıfırla</button>
+          </div>
+
+          <div style="margin-top: 14px;">
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-illegal">
+              <span><strong>Hata Deneyi:</strong> <code>static</code> metottan non-static <code>ad</code> alanına doğrudan erişmeyi dene</span>
+            </label>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Bellek Görünümü: Sınıf Alanı vs Heap Nesneleri</div>
+            <div class="mem-split">
+              <div class="mem-box static-area">
+                <h4 style="color:#5b21b6;">Sınıf Alanı (static)</h4>
+                <div style="font-size:0.78rem;color:#6d28d9;margin-bottom:6px;">Kullanici.sayac (Tek Kopya)</div>
+                <div class="static-counter" id="static-val">0</div>
+              </div>
+              <div class="mem-box">
+                <h4 style="color:#1e3a8a;">Heap (Nesne Örnekleri)</h4>
+                <div class="mini-objs" id="heap-objs"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Kullanici.java &amp; Main.java</span>
+            <span class="badge" id="code-badge">Geçerli Java</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success" id="status-badge">Başarılı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_3', '5.3 static Üyeler ve Metotlar');
+
+    const defaultUsers = () => ['Ahmet', 'Ayşe'];
+    let users = defaultUsers();
+    const extraNames = ['Mehmet', 'Selin', 'Emre', 'Deniz', 'Can'];
+
+    const elName = document.getElementById('inp-name');
+    const elIllegal = document.getElementById('chk-illegal');
+
+    function buildCode() {
+      const illegal = elIllegal.checked;
+      const lines = [
+        'class Kullanici {',
+        '    static int sayac = 0; // Tüm nesneler paylaşır',
+        '    int id;               // Her nesneye özel',
+        '    String ad;            // Her nesneye özel',
+        '',
+        '    Kullanici(String ad) {',
+        '        sayac++;',
+        '        this.id = sayac;',
+        '        this.ad = ad;',
+        '    }',
+        '',
+        '    static void istatistikYazdir() {',
+        '        System.out.println("Toplam kullanıcı: " + sayac);'
+      ];
+
+      if (illegal) {
+        lines.push('        System.out.println(ad); // ❌ DERLEME HATASI! non-static alan');
+      }
+
+      lines.push(
+        '    }',
+        '}',
+        '',
+        'public class Main {',
+        '    public static void main(String[] args) {'
+      );
+
+      users.forEach((u, i) => {
+        lines.push(`        Kullanici k${i + 1} = new Kullanici("${u}");`);
+      });
+      users.forEach((_, i) => {
+        lines.push(`        System.out.println("k${i + 1} -> id: " + k${i + 1}.id + ", ad: " + k${i + 1}.ad + " | sayac: " + Kullanici.sayac);`);
+      });
+      lines.push('        Kullanici.istatistikYazdir();');
+      lines.push('    }');
+      lines.push('}');
+      return lines.join('\n');
+    }
+
+    function renderVisuals() {
+      document.getElementById('static-val').textContent = users.length;
+      const heapEl = document.getElementById('heap-objs');
+      heapEl.innerHTML = users.map((u, i) => `
+        <div class="mini-obj">
+          <div style="font-weight:700;color:#1d4ed8;">k${i + 1}</div>
+          <div>id = ${i + 1}</div>
+          <div>ad = "${JavaApp.escapeHtml(u)}"</div>
+        </div>
+      `).join('');
+    }
+
+    function runSim() {
+      const illegal = elIllegal.checked;
+      const statusBadge = document.getElementById('status-badge');
+      const codeBadge = document.getElementById('code-badge');
+      JavaApp.consoleClear('console');
+
+      if (illegal) {
+        statusBadge.textContent = 'Derleme Hatası';
+        statusBadge.className = 'badge badge-danger';
+        codeBadge.textContent = 'Hatalı Erişim';
+        codeBadge.className = 'badge badge-danger';
+        JavaApp.consoleLog('console', 'Kullanici.java:14: error: non-static variable ad cannot be referenced from a static context', 'err');
+        JavaApp.consoleLog('console', '        System.out.println(ad);', 'err');
+        JavaApp.consoleLog('console', '                           ^', 'err');
+        JavaApp.consoleLog('console', '// Açıklama: static metot hangi nesnenin "ad" alanını okuyacağını bilemez!', 'warn');
+        return;
+      }
+
+      statusBadge.textContent = 'Başarılı';
+      statusBadge.className = 'badge badge-success';
+      codeBadge.textContent = 'Geçerli Java';
+      codeBadge.className = 'badge';
+
+      users.forEach((u, i) => {
+        JavaApp.consoleLog('console', `k${i + 1} -> id: ${i + 1}, ad: ${u} | sayac: ${users.length}`, 'out');
+      });
+      JavaApp.consoleLog('console', `Toplam kullanıcı: ${users.length}`, 'info');
+    }
+
+    function renderAll(run = true) {
+      JavaApp.setCode('java-code', buildCode());
+      renderVisuals();
+      if (run) runSim();
+    }
+
+    document.getElementById('btn-add').addEventListener('click', () => {
+      if (users.length >= 6) {
+        JavaApp.consoleLog('console', 'Uyarı: En fazla 6 kullanıcı örneği eklenebilir.', 'warn');
+        return;
+      }
+      const name = elName.value.trim() || 'Kullanici' + (users.length + 1);
+      users.push(name);
+      elName.value = extraNames[users.length % extraNames.length];
+      renderAll(true);
+    });
+
+    document.getElementById('run-btn').addEventListener('click', () => renderAll(true));
+    elIllegal.addEventListener('change', () => renderAll(true));
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      users = defaultUsers();
+      elIllegal.checked = false;
+      elName.value = 'Zeynep';
+      renderAll(true);
+    });
+
+    renderAll(true);
+
+    JavaApp.initQuiz('quiz-root', '5_3', [
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki kodun çıktısı nedir?',
+        code: 'class Sayac {\n    static int x = 0;\n    Sayac() { x++; }\n}\n// main içinde:\nnew Sayac();\nnew Sayac();\nnew Sayac();\nSystem.out.println(Sayac.x);',
+        options: ['0', '1', '3', 'Derleme hatası'],
+        answer: 2,
+        explanation: 'x değişkeni static olduğu için tüm nesneler aynı x değişkenini artırır; 3 nesne sonunda Sayac.x = 3 olur.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir static metot içinden aşağıdakilerden hangisine doğrudan erişilebilir?',
+        options: [
+          'Sınıfın non-static alanlarına',
+          'this anahtar kelimesine',
+          'Aynı sınıfın diğer static alanlarına ve static metotlarına',
+          'Alt sınıfın override edilmiş nesne metotlarına'
+        ],
+        answer: 2,
+        explanation: 'static metotlar nesne olmadan çağrıldığı için yalnızca static üyelere (veya parametre/yerel olarak verilen bir nesne referansı üzerinden) erişebilir.'
+      },
+      {
+        type: 'text',
+        question: 'Bir sınıfta tüm nesneler arasında paylaşılan tek bir değişken tanımlamak için hangi anahtar kelime kullanılır?',
+        answer: 'static',
+        placeholder: 'Anahtar kelimeyi yazın...',
+        explanation: 'static anahtar kelimesi ilgili alan veya metodun nesneye değil sınıfa ait olmasını sağlar.'
+      },
+      {
+        type: 'mcq',
+        question: 'Math.max(10, 25) çağrısını new Math() yazmadan yapabilmemizin nedeni nedir?',
+        options: [
+          'Math bir ilkel (primitive) tiptir.',
+          'max metodu static olarak tanımlanmıştır.',
+          'Java her sınıfı otomatik olarak nesneye çevirir.',
+          'max metodu private tanımlanmıştır.'
+        ],
+        answer: 1,
+        explanation: 'static metotlar nesne oluşturmaya gerek kalmadan doğrudan SinifAdi.metotAdi() şeklinde çağrılır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

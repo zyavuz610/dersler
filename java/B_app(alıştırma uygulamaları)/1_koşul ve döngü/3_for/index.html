@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1.3 for Döngüsü Laboratuvarı</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .trace-wrap {
+      max-height: 260px;
+      overflow-y: auto;
+      border-radius: 8px;
+    }
+    .row-break { background: #fee2e2; color: #991b1b; font-weight: 700; }
+    .row-continue { background: #fef3c7; color: #92400e; }
+    .inf-alert {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🔁 <code>for</code> Döngüsü Yapısı, <code>break</code> ve <code>continue</code></h2>
+      <ul class="summary-list">
+        <li><code>for (başlangıç; koşul; güncelleme)</code> üç parçadan oluşur: başlangıç 1 kez çalışır, her turdan önce koşul kontrol edilir, her turun sonunda güncelleme çalışır.</li>
+        <li><code>break;</code> döngüyü anında sonlandırır; <code>continue;</code> o turun kalan kodunu atlayıp doğrudan güncelleme adımına geçer.</li>
+        <li>Koşul hiç <code>false</code> olmazsa (örn. <code>i = 0; i >= 0; i++</code>) <strong>sonsuz döngü</strong> oluşur — laboratuvarda 500 adım koruması sizi anında uyarır!</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Zengin <code>for</code> Döngüsü Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="f-start">Başlangıç (i =)</label>
+              <input type="number" id="f-start" value="1">
+            </div>
+            <div class="control-group">
+              <label for="f-op">Koşul Operatörü</label>
+              <select id="f-op">
+                <option value="<">&lt; (küçük)</option>
+                <option value="<=" selected>&lt;= (küçük eşit)</option>
+                <option value=">">&gt; (büyük)</option>
+                <option value=">=">&gt;= (büyük eşit)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="f-end">Bitiş Sınırı</label>
+              <input type="number" id="f-end" value="10">
+            </div>
+            <div class="control-group">
+              <label for="f-step">Artış / Azalış (i +=)</label>
+              <input type="number" id="f-step" value="1">
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-group">
+              <label for="f-body">Döngü Gövdesi</label>
+              <select id="f-body">
+                <option value="print" selected>i değerini yazdır</option>
+                <option value="sum">Toplam biriktir (toplam += i)</option>
+                <option value="even">Sadece çift sayıları yazdır (i % 2 == 0)</option>
+                <option value="break">Belirli değerde break ile çık</option>
+                <option value="continue">Belirli değeri continue ile atla</option>
+              </select>
+            </div>
+            <div class="control-group" id="target-wrap" style="display:none;">
+              <label for="f-target">Hedef Değer (i == ?)</label>
+              <input type="number" id="f-target" value="5">
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+            <button class="btn btn-secondary" id="preset-down">⬇️ Geriye Sayım (10→1)</button>
+            <button class="btn btn-secondary" id="preset-sum">➕ 1..10 Toplam</button>
+            <button class="btn btn-danger" id="preset-inf">♾️ Sonsuz Döngü Testi</button>
+          </div>
+
+          <div id="inf-alert-box"></div>
+
+          <div class="visual-box">
+            <div class="visual-title">📋 Adım Adım İzleme Tablosu (Trace Table)</div>
+            <div class="trace-wrap">
+              <table class="trace-table">
+                <thead>
+                  <tr>
+                    <th>Tur</th>
+                    <th>i</th>
+                    <th>Koşul</th>
+                    <th>İşlem / Çıktı</th>
+                    <th>Sonraki i</th>
+                  </tr>
+                </thead>
+                <tbody id="trace-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>ForLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="iter-badge">Toplam Tur: 0</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('1_3', '1.3 for Döngüsü Laboratuvarı');
+
+    const MAX_STEPS = 500;
+
+    function evalCond(i, op, end) {
+      if (op === '<') return i < end;
+      if (op === '<=') return i <= end;
+      if (op === '>') return i > end;
+      if (op === '>=') return i >= end;
+      return false;
+    }
+
+    function stepExpr(step) {
+      if (step === 1) return 'i++';
+      if (step === -1) return 'i--';
+      if (step >= 0) return `i += ${step}`;
+      return `i -= ${Math.abs(step)}`;
+    }
+
+    function updateAndRun() {
+      const start = parseInt(document.getElementById('f-start').value, 10) || 0;
+      const op = document.getElementById('f-op').value;
+      const end = parseInt(document.getElementById('f-end').value, 10) || 0;
+      const step = parseInt(document.getElementById('f-step').value, 10) || 0;
+      const bodyMode = document.getElementById('f-body').value;
+      const target = parseInt(document.getElementById('f-target').value, 10) || 0;
+
+      document.getElementById('target-wrap').style.display =
+        (bodyMode === 'break' || bodyMode === 'continue') ? 'block' : 'none';
+
+      let beforeLoop = '';
+      let bodyCode = '';
+      let afterLoop = '';
+
+      if (bodyMode === 'print') {
+        bodyCode = `            System.out.println("i = " + i);`;
+      } else if (bodyMode === 'sum') {
+        beforeLoop = `        int toplam = 0;\n`;
+        bodyCode = `            toplam += i;\n            System.out.println("i = " + i + " -> toplam = " + toplam);`;
+        afterLoop = `\n        System.out.println("Genel Toplam: " + toplam);`;
+      } else if (bodyMode === 'even') {
+        bodyCode = `            if (i % 2 == 0) {\n                System.out.println("Çift: " + i);\n            }`;
+      } else if (bodyMode === 'break') {
+        bodyCode = `            if (i == ${target}) {\n                System.out.println("i == ${target} -> break ile çıkıldı!");\n                break;\n            }\n            System.out.println("i = " + i);`;
+      } else if (bodyMode === 'continue') {
+        bodyCode = `            if (i == ${target}) {\n                continue; // ${target} atlanır\n            }\n            System.out.println("i = " + i);`;
+      }
+
+      const code = `public class ForLab {
+    public static void main(String[] args) {
+${beforeLoop}        for (int i = ${start}; i ${op} ${end}; ${stepExpr(step)}) {
+${bodyCode}
+        }${afterLoop}
+    }
+}`;
+
+      JavaApp.setCode('java-code', code);
+      JavaApp.consoleClear('console');
+      document.getElementById('inf-alert-box').innerHTML = '';
+
+      let i = start;
+      let tur = 0;
+      let toplam = 0;
+      let hitLimit = false;
+      const rows = [];
+
+      while (evalCond(i, op, end)) {
+        tur++;
+        if (tur > MAX_STEPS) {
+          hitLimit = true;
+          break;
+        }
+        const condText = `${i} ${op} ${end} (true)`;
+        const nextI = i + step;
+        let action = '';
+        let rowCls = '';
+
+        if (bodyMode === 'print') {
+          JavaApp.consoleLog('console', `i = ${i}`, 'out');
+          action = `Yazdır: i = ${i}`;
+        } else if (bodyMode === 'sum') {
+          toplam += i;
+          JavaApp.consoleLog('console', `i = ${i} -> toplam = ${toplam}`, 'out');
+          action = `toplam = ${toplam}`;
+        } else if (bodyMode === 'even') {
+          if (i % 2 === 0) {
+            JavaApp.consoleLog('console', `Çift: ${i}`, 'out');
+            action = `Çift -> Yazdır: ${i}`;
+          } else {
+            action = `Tek (atlandı)`;
+          }
+        } else if (bodyMode === 'break') {
+          if (i === target) {
+            JavaApp.consoleLog('console', `i == ${target} -> break ile çıkıldı!`, 'warn');
+            action = `🛑 break! Döngü bitti`;
+            rowCls = 'row-break';
+            if (rows.length < 40) rows.push({ tur, i, condText, action, nextI: '—', rowCls });
+            break;
+          } else {
+            JavaApp.consoleLog('console', `i = ${i}`, 'out');
+            action = `Yazdır: i = ${i}`;
+          }
+        } else if (bodyMode === 'continue') {
+          if (i === target) {
+            action = `⏭️ continue (${target} atlandı)`;
+            rowCls = 'row-continue';
+          } else {
+            JavaApp.consoleLog('console', `i = ${i}`, 'out');
+            action = `Yazdır: i = ${i}`;
+          }
+        }
+
+        if (rows.length < 40) {
+          rows.push({ tur, i, condText, action, nextI, rowCls });
+        }
+        i = nextI;
+      }
+
+      if (!hitLimit) {
+        if (bodyMode === 'sum') {
+          JavaApp.consoleLog('console', `Genel Toplam: ${toplam}`, 'info');
+        }
+        if (tur === 0) {
+          JavaApp.consoleLog('console', `(Koşul başlangıçta false olduğu için döngü 0 kez çalıştı: ${start} ${op} ${end})`, 'warn');
+        }
+        if (rows.length < 40 && !(bodyMode === 'break' && rows.length && rows[rows.length - 1].rowCls === 'row-break')) {
+          rows.push({ tur: 'Bitiş', i, condText: `${i} ${op} ${end} (false)`, action: 'Döngü sonlandı', nextI: '—', rowCls: '' });
+        }
+      } else {
+        JavaApp.consoleLog('console', `⚠️ SONSUZ DÖNGÜ KORUMASI: Döngü ${MAX_STEPS} adımı aştığı için otomatik durduruldu!`, 'err');
+        document.getElementById('inf-alert-box').innerHTML =
+          `<div class="inf-alert">♾️ Sonsuz Döngü Tespit Edildi! Başlangıç (${start}), koşul (${op} ${end}) ve artış (${step}) kombinasyonu koşulu hiçbir zaman false yapmıyor. Maksimum ${MAX_STEPS} adımda durduruldu.</div>`;
+      }
+
+      document.getElementById('iter-badge').textContent = hitLimit ? `Durduruldu (> ${MAX_STEPS} tur)` : `Toplam Tur: ${tur}`;
+
+      const tbody = document.getElementById('trace-body');
+      tbody.innerHTML = rows.map(r => `
+        <tr class="${r.rowCls}">
+          <td>${r.tur}</td>
+          <td>${r.i}</td>
+          <td>${JavaApp.escapeHtml(r.condText)}</td>
+          <td>${JavaApp.escapeHtml(r.action)}</td>
+          <td>${r.nextI}</td>
+        </tr>
+      `).join('') + (tur > 40 ? `<tr><td colspan="5" style="text-align:center; color:var(--muted);">... (Tabloda ilk 40 adım gösterildi)</td></tr>` : '');
+    }
+
+    ['f-start', 'f-op', 'f-end', 'f-step', 'f-body', 'f-target'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateAndRun);
+      document.getElementById(id).addEventListener('change', updateAndRun);
+    });
+    document.getElementById('run-btn').addEventListener('click', updateAndRun);
+
+    document.getElementById('preset-down').addEventListener('click', () => {
+      document.getElementById('f-start').value = 10;
+      document.getElementById('f-op').value = '>=';
+      document.getElementById('f-end').value = 1;
+      document.getElementById('f-step').value = -1;
+      document.getElementById('f-body').value = 'print';
+      updateAndRun();
+    });
+
+    document.getElementById('preset-sum').addEventListener('click', () => {
+      document.getElementById('f-start').value = 1;
+      document.getElementById('f-op').value = '<=';
+      document.getElementById('f-end').value = 10;
+      document.getElementById('f-step').value = 1;
+      document.getElementById('f-body').value = 'sum';
+      updateAndRun();
+    });
+
+    document.getElementById('preset-inf').addEventListener('click', () => {
+      document.getElementById('f-start').value = 1;
+      document.getElementById('f-op').value = '>=';
+      document.getElementById('f-end').value = 0;
+      document.getElementById('f-step').value = 1;
+      document.getElementById('f-body').value = 'print';
+      updateAndRun();
+    });
+
+    updateAndRun();
+
+    JavaApp.initQuiz('quiz-root', '1_3', [
+      {
+        type: 'text',
+        question: 'Aşağıdaki for döngüsü toplam kaç kez çalışır?',
+        code: 'for (int i = 0; i < 5; i++) {\n    System.out.println(i);\n}',
+        answer: ['5'],
+        placeholder: 'Sayı yazın...',
+        explanation: 'i değerleri sırasıyla 0, 1, 2, 3, 4 olur (toplam 5 tur). i = 5 olunca 5 < 5 false olur ve döngü biter.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki kodun konsola yazdırdığı sayıları boşlukla yazın (Örn: 1 2 4):',
+        code: 'for (int i = 1; i <= 5; i++) {\n    if (i == 3) continue;\n    System.out.print(i + " ");\n}',
+        answer: ['1 2 4 5'],
+        placeholder: 'Örn: 1 2 4 5',
+        explanation: 'i == 3 olduğunda continue çalışır ve yalnızca o turun yazdırma satırı atlanır; döngü 4 ve 5 ile devam eder.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki döngü bittiğinde toplam değişkeninin değeri kaç olur?',
+        code: 'int toplam = 0;\nfor (int i = 1; i <= 4; i++) {\n    toplam += i;\n}',
+        answer: ['10'],
+        placeholder: 'Örn: 10',
+        explanation: '1 + 2 + 3 + 4 = 10.'
+      },
+      {
+        type: 'mcq',
+        question: 'for (int i = 1; i > 0; i++) döngüsünde ne olur?',
+        options: [
+          'Hiç çalışmaz',
+          '1 kez çalışır ve durur',
+          'Sonsuz döngüye girer (int taşana kadar durmadan döner)',
+          'Derleme hatası verir'
+        ],
+        answer: 2,
+        explanation: 'i başlangıçta 1\'dir ve her turda artar; dolayısıyla i > 0 koşulu sürekli true kalır.'
+      }
+    ]);
+  </script>
+</body>
+</html>

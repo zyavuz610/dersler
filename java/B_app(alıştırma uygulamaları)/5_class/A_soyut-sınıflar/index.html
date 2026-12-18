@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5.A Soyut Sınıflar (Abstract Class)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .contract-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+    }
+    @media (max-width: 680px) { .contract-box { grid-template-columns: 1fr; } }
+    .c-panel {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .c-panel.ok { border-color: var(--success); background: #f0fdf4; }
+    .c-panel.err { border-color: var(--danger); background: #fef2f2; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📘 Konu Özeti: Soyut Sınıflar (<code>abstract class</code>)</h2>
+      <ul class="summary-list">
+        <li><code>abstract class</code> tek başına <code>new Odeme()</code> ile <strong>örneklenemez</strong>; ortak temel şablon ve zorunlu sözleşme sunmak için kullanılır.</li>
+        <li>İçinde hem gövdesiz <strong>soyut metotlar</strong> (<code>abstract void odemeYap();</code>) hem de gövdeli <strong>somut metotlar</strong> (<code>void makbuzYazdir()</code>) ve alanlar/kurucular bulunabilir.</li>
+        <li>Soyut sınıftan türeyen her somut (<code>non-abstract</code>) alt sınıf, tüm <code>abstract</code> metotları <code>@Override</code> ederek <strong>doldurmak zorundadır</strong>; aksi halde derleme hatası oluşur.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 <code>abstract class Odeme</code> Zorunlu Override &amp; Örnekleme Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="mode-select">Deney Senaryosu</label>
+            <select id="mode-select">
+              <option value="kart">1) KrediKarti extends Odeme (Geçerli @Override)</option>
+              <option value="havale">2) Havale extends Odeme (Geçerli @Override)</option>
+              <option value="newAbstract">3) ❌ new Odeme(500) Deneyi (Soyut sınıftan nesne üretme)</option>
+              <option value="missingOverride">4) ❌ Eksik @Override Deneyi (odemeYap yazılmazsa)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="inp-tutar">Ödeme Tutarı (TL)</label>
+            <input type="number" id="inp-tutar" min="10" step="50" value="750">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Derle ve Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Derleyici Sözleşme Kontrolü</div>
+            <div class="contract-box" id="contract-box"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>Odeme.java &amp; Main.java</span>
+            <span class="badge" id="code-badge">abstract class</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge badge-success" id="status-badge">Başarılı</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('5_A', '5.A Soyut Sınıflar (Abstract Class)');
+
+    const elMode = document.getElementById('mode-select');
+    const elTutar = document.getElementById('inp-tutar');
+
+    function getState() {
+      return {
+        mode: elMode.value,
+        tutar: Math.max(1, parseFloat(elTutar.value) || 500)
+      };
+    }
+
+    function buildCode() {
+      const { mode, tutar } = getState();
+      const base = [
+        'abstract class Odeme {',
+        '    protected double tutar;',
+        '    Odeme(double tutar) { this.tutar = tutar; }',
+        '',
+        '    // Soyut metot: Alt sınıflar doldurmak ZORUNDA!',
+        '    abstract void odemeYap();',
+        '',
+        '    // Somut metot: Ortak davranış miras alınır',
+        '    void makbuzYazdir() {',
+        '        System.out.println("Makbuz: " + tutar + " TL işlem kayıt altına alındı.");',
+        '    }',
+        '}',
+        ''
+      ];
+
+      if (mode === 'kart') {
+        base.push(
+          'class KrediKarti extends Odeme {',
+          '    KrediKarti(double tutar) { super(tutar); }',
+          '    @Override',
+          '    void odemeYap() {',
+          '        System.out.println("Kredi Kartı ile " + tutar + " TL çekildi (3D Secure).");',
+          '    }',
+          '}',
+          '',
+          'public class Main {',
+          '    public static void main(String[] args) {',
+          `        Odeme o = new KrediKarti(${tutar.toFixed(1)});`,
+          '        o.odemeYap();',
+          '        o.makbuzYazdir();',
+          '    }',
+          '}'
+        );
+      } else if (mode === 'havale') {
+        base.push(
+          'class Havale extends Odeme {',
+          '    Havale(double tutar) { super(tutar); }',
+          '    @Override',
+          '    void odemeYap() {',
+          '        System.out.println("IBAN Havale ile " + tutar + " TL transfer edildi.");',
+          '    }',
+          '}',
+          '',
+          'public class Main {',
+          '    public static void main(String[] args) {',
+          `        Odeme o = new Havale(${tutar.toFixed(1)});`,
+          '        o.odemeYap();',
+          '        o.makbuzYazdir();',
+          '    }',
+          '}'
+        );
+      } else if (mode === 'newAbstract') {
+        base.push(
+          'public class Main {',
+          '    public static void main(String[] args) {',
+          `        Odeme o = new Odeme(${tutar.toFixed(1)}); // ❌ DERLEME HATASI!`,
+          '        o.odemeYap();',
+          '    }',
+          '}'
+        );
+      } else {
+        base.push(
+          'class Nakit extends Odeme { // ❌ DERLEME HATASI!',
+          '    Nakit(double tutar) { super(tutar); }',
+          '    // abstract void odemeYap() metodu unutuldu!',
+          '}'
+        );
+      }
+
+      return base.join('\n');
+    }
+
+    function runSim() {
+      const { mode, tutar } = getState();
+      const status = document.getElementById('status-badge');
+      const box = document.getElementById('contract-box');
+      JavaApp.consoleClear('console');
+
+      if (mode === 'newAbstract') {
+        status.textContent = 'Derleme Hatası';
+        status.className = 'badge badge-danger';
+        JavaApp.consoleLog('console', 'Main.java:16: error: Odeme is abstract; cannot be instantiated', 'err');
+        JavaApp.consoleLog('console', `        Odeme o = new Odeme(${tutar.toFixed(1)});`, 'err');
+        JavaApp.consoleLog('console', '// Soyut sınıflardan doğrudan new ile nesne oluşturulamaz!', 'warn');
+        box.innerHTML = `
+          <div class="c-panel"><strong>abstract class Odeme</strong><br>abstract void odemeYap();<br>void makbuzYazdir()</div>
+          <div class="c-panel err"><strong>❌ new Odeme() Reddedildi</strong><br>Soyut metotların gövdesi olmadığı için soyut sınıftan doğrudan nesne üretilemez.</div>
+        `;
+        return;
+      }
+
+      if (mode === 'missingOverride') {
+        status.textContent = 'Derleme Hatası';
+        status.className = 'badge badge-danger';
+        JavaApp.consoleLog('console', 'Main.java:14: error: Nakit is not abstract and does not override abstract method odemeYap() in Odeme', 'err');
+        JavaApp.consoleLog('console', 'class Nakit extends Odeme {', 'err');
+        JavaApp.consoleLog('console', '// Çözüm: odemeYap() metodunu @Override edin veya Nakit sınıfını da abstract yapın.', 'warn');
+        box.innerHTML = `
+          <div class="c-panel"><strong>Sözleşme: Odeme</strong><br>Zorunlu: odemeYap()</div>
+          <div class="c-panel err"><strong>❌ Nakit Eksik!</strong><br>odemeYap() uygulanmadığı için derleme durduruldu.</div>
+        `;
+        return;
+      }
+
+      status.textContent = 'Başarılı';
+      status.className = 'badge badge-success';
+      const subName = mode === 'kart' ? 'KrediKarti' : 'Havale';
+      const msg = mode === 'kart'
+        ? `Kredi Kartı ile ${tutar.toFixed(1)} TL çekildi (3D Secure).`
+        : `IBAN Havale ile ${tutar.toFixed(1)} TL transfer edildi.`;
+
+      JavaApp.consoleLog('console', msg, 'out');
+      JavaApp.consoleLog('console', `Makbuz: ${tutar.toFixed(1)} TL işlem kayıt altına alındı.`, 'info');
+      box.innerHTML = `
+        <div class="c-panel"><strong>abstract class Odeme</strong><br>✅ Odeme referansı kullanılabilir<br>✅ Ortak makbuzYazdir() miras verildi</div>
+        <div class="c-panel ok"><strong>✅ ${subName} Geçerli</strong><br>odemeYap() @Override edildi, nesne başarıyla üretildi.</div>
+      `;
+    }
+
+    function update(run = true) {
+      JavaApp.setCode('java-code', buildCode());
+      if (run) runSim();
+    }
+
+    elMode.addEventListener('change', () => update(true));
+    elTutar.addEventListener('input', () => update(false));
+    document.getElementById('run-btn').addEventListener('click', () => update(true));
+    update(true);
+
+    JavaApp.initQuiz('quiz-root', '5_A', [
+      {
+        type: 'mcq',
+        question: 'Soyut bir sınıf (abstract class Odeme) için aşağıdakilerden hangisi YANLIŞTIR?',
+        options: [
+          'Kurucu metodu (constructor) bulunabilir.',
+          'Gövdeli (somut) metotlar içerebilir.',
+          'Doğrudan new Odeme() ile nesnesi oluşturulabilir.',
+          'Polimorfik referans tipi olarak (Odeme o = new Havale();) kullanılabilir.'
+        ],
+        answer: 2,
+        explanation: 'Soyut sınıflardan doğrudan new ile nesne üretilemez; ancak referans tipi olarak kullanılabilir ve alt sınıf kurucuları super() ile onların kurucusunu çağırabilir.'
+      },
+      {
+        type: 'mcq',
+        question: 'Bir somut (non-abstract) alt sınıf, üst soyut sınıftaki abstract metodu @Override etmezse ne olur?',
+        options: [
+          'Metot boş çalışır',
+          'Derleme hatası oluşur',
+          'Çalışma zamanında NullPointerException atar',
+          'Java otomatik gövde ekler'
+        ],
+        answer: 1,
+        explanation: 'Somut alt sınıflar miras aldıkları tüm abstract metotları uygulamak zorundadır, aksi halde kod derlenmez.'
+      },
+      {
+        type: 'text',
+        question: 'Gövdesiz bir soyut metot veya soyut sınıf tanımlamak için kullanılan Java anahtar kelimesi nedir?',
+        answer: 'abstract',
+        placeholder: 'Anahtar kelime...',
+        explanation: 'abstract anahtar kelimesi hem soyut sınıf hem de soyut metot bildiriminde kullanılır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Aşağıdaki metot tanımlarından hangisi bir abstract sınıf içinde GEÇERLİ bir soyut metot bildirimidir?',
+        options: [
+          'abstract void hesapla() {}',
+          'abstract void hesapla();',
+          'private abstract void hesapla();',
+          'final abstract void hesapla();'
+        ],
+        answer: 1,
+        explanation: 'Soyut metotların gövdesi ({}) olmaz, noktalı virgülle biter; ayrıca alt sınıfta override edilmeleri gerektiğinden private veya final olamazlar.'
+      }
+    ]);
+  </script>
+</body>
+</html>

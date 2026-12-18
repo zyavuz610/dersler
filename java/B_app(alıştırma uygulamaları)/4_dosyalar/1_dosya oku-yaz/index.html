@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4.1 - Dosya Okuma ve Yazma (append/overwrite)</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .file-preview {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 0.85rem;
+      overflow: hidden;
+    }
+    .file-line {
+      display: flex;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .file-line:last-child { border-bottom: none; }
+    .file-lno {
+      width: 38px;
+      background: #f1f5f9;
+      color: var(--muted);
+      text-align: right;
+      padding: 5px 8px;
+      user-select: none;
+      border-right: 1px solid #e2e8f0;
+    }
+    .file-ltxt {
+      padding: 5px 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      flex: 1;
+    }
+    .file-line.new-line { background: var(--success-soft); }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: Dosya Yazma (<code>FileWriter</code>) ve Okuma (<code>BufferedReader</code>)</h2>
+      <ul class="summary-list">
+        <li><code>new FileWriter("notlar.txt", false)</code> (varsayılan mod): Dosyanın önceki içeriğini <strong>siler ve üzerine yazar (overwrite)</strong>.</li>
+        <li><code>new FileWriter("notlar.txt", true)</code>: Önceki içeriği koruyarak yeni veriyi dosyanın <strong>sonuna ekler (append)</strong>.</li>
+        <li><code>BufferedReader.readLine()</code> dosyayı satır satır okur; dosyanın sonuna (EOF) gelindiğinde <code>null</code> döndürür.</li>
+        <li><code>try (FileWriter fw = ...)</code> (<strong>try-with-resources</strong>) bloğu, işlem bitince veya hata çıksa bile dosyayı otomatik kapatır (<code>close()</code>).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Sanal Dosya Okuma & Yazma Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-group">
+            <label for="write-mode"><code>FileWriter</code> Yazma Modu</label>
+            <select id="write-mode">
+              <option value="true">append = true (Sona Ekle — Mevcut İçeriği Koru)</option>
+              <option value="false">append = false (Üzerine Yaz — Eski İçeriği Sil!)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="write-text">Dosyaya Yazılacak Satır</label>
+            <input type="text" id="write-text" value="Ders 3: Java Dosya Islemleri">
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="write-btn">💾 Yaz ve Çalıştır</button>
+            <button class="btn btn-success" id="read-btn">📖 readLine() ile Oku</button>
+            <button class="btn btn-secondary" id="reset-btn">🔄 Dosyayı Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="file-title">📄 Sanal Disk: notlar.txt (2 satır)</div>
+            <div class="file-preview" id="file-preview"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>DosyaOkuYaz.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="status-badge" class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('4_1', '4.1 - Dosya Okuma ve Yazma (append/overwrite)');
+
+    const writeMode = document.getElementById('write-mode');
+    const writeText = document.getElementById('write-text');
+    const fileTitle = document.getElementById('file-title');
+    const filePreview = document.getElementById('file-preview');
+    const statusBadge = document.getElementById('status-badge');
+
+    const INITIAL_LINES = [
+      'Ders 1: Degiskenler ve Donguler',
+      'Ders 2: Diziler ve Metotlar'
+    ];
+    let virtualLines = [...INITIAL_LINES];
+    let lastAddedIndex = -1;
+
+    function javaEsc(s) {
+      return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    }
+
+    function updateCode() {
+      const append = writeMode.value === 'true';
+      const txt = javaEsc(writeText.value);
+      const code = `import java.io.*;
+
+public class DosyaOkuYaz {
+    public static void main(String[] args) {
+        // 1. Dosyaya Yazma (append = ${append})
+        try (FileWriter fw = new FileWriter("notlar.txt", ${append})) {
+            fw.write("${txt}\\n");
+        } catch (IOException e) {
+            System.out.println("Yazma hatasi: " + e.getMessage());
+        }
+
+        // 2. Satir Satir Okuma (BufferedReader)
+        try (BufferedReader br = new BufferedReader(new FileReader("notlar.txt"))) {
+            String satir;
+            int no = 1;
+            while ((satir = br.readLine()) != null) {
+                System.out.println(no++ + ": " + satir);
+            }
+        } catch (IOException e) {
+            System.out.println("Okuma hatasi: " + e.getMessage());
+        }
+    }
+}`;
+      JavaApp.setCode('java-code', code);
+    }
+
+    function renderFile() {
+      fileTitle.textContent = `📄 Sanal Disk: notlar.txt (${virtualLines.length} satır)`;
+      if (virtualLines.length === 0) {
+        filePreview.innerHTML = `<div class="file-line"><div class="file-lno">-</div><div class="file-ltxt" style="color:var(--muted);">(Dosya boş)</div></div>`;
+        return;
+      }
+      filePreview.innerHTML = virtualLines.map((line, i) => `
+        <div class="file-line ${i === lastAddedIndex ? 'new-line' : ''}">
+          <div class="file-lno">${i + 1}</div>
+          <div class="file-ltxt">${JavaApp.escapeHtml(line)}</div>
+        </div>
+      `).join('');
+    }
+
+    function readVirtualFile(prefixMsg) {
+      JavaApp.consoleClear('console');
+      if (prefixMsg) JavaApp.consoleLog('console', prefixMsg, 'info');
+      virtualLines.forEach((line, i) => {
+        JavaApp.consoleLog('console', `${i + 1}: ${line}`, 'out');
+      });
+      JavaApp.consoleLog('console', `// br.readLine() == null (Dosya sonu / EOF)`, 'info');
+    }
+
+    function performWrite() {
+      updateCode();
+      const append = writeMode.value === 'true';
+      const txt = writeText.value;
+
+      if (append) {
+        virtualLines.push(txt);
+        lastAddedIndex = virtualLines.length - 1;
+        statusBadge.className = 'badge badge-success';
+        statusBadge.textContent = 'Eklendi (Append)';
+        renderFile();
+        readVirtualFile(`✅ FileWriter("notlar.txt", true) ile sona eklendi. BufferedReader çıktısı:`);
+      } else {
+        virtualLines = [txt];
+        lastAddedIndex = 0;
+        statusBadge.className = 'badge badge-warn';
+        statusBadge.textContent = 'Üzerine Yazıldı!';
+        renderFile();
+        readVirtualFile(`⚠️ FileWriter("notlar.txt", false) eski içeriği SİLDİ ve üzerine yazdı. BufferedReader çıktısı:`);
+      }
+    }
+
+    writeMode.addEventListener('change', updateCode);
+    writeText.addEventListener('input', updateCode);
+    document.getElementById('write-btn').addEventListener('click', performWrite);
+    document.getElementById('read-btn').addEventListener('click', () => {
+      updateCode();
+      lastAddedIndex = -1;
+      renderFile();
+      statusBadge.className = 'badge badge-success';
+      statusBadge.textContent = 'Okundu';
+      readVirtualFile(`📖 BufferedReader.readLine() ile ${virtualLines.length} satır okundu:`);
+    });
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      virtualLines = [...INITIAL_LINES];
+      lastAddedIndex = -1;
+      updateCode();
+      renderFile();
+      statusBadge.className = 'badge badge-success';
+      statusBadge.textContent = 'Sıfırlandı';
+      readVirtualFile(`🔄 notlar.txt başlangıç durumuna döndürüldü:`);
+    });
+
+    // İlk açılış
+    updateCode();
+    renderFile();
+    readVirtualFile(`📄 Başlangıç dosya içeriği (BufferedReader çıktısı):`);
+
+    JavaApp.initQuiz('quiz-root', '4_1', [
+      {
+        type: 'mcq',
+        question: 'Mevcut bir dosyanın içeriğini SİLMEDEN sonuna yeni metin eklemek için hangi FileWriter kurucusu kullanılmalıdır?',
+        options: [
+          'new FileWriter("veri.txt")',
+          'new FileWriter("veri.txt", false)',
+          'new FileWriter("veri.txt", true)',
+          'new FileWriter("veri.txt", "append")'
+        ],
+        answer: 2,
+        explanation: 'İkinci parametre (append) true verildiğinde mevcut içerik korunur ve yeni veriler dosyanın sonuna eklenir.'
+      },
+      {
+        type: 'text',
+        question: 'BufferedReader nesnesinin readLine() metodu dosyanın sonuna (EOF) ulaştığında hangi değeri döndürür?',
+        answer: ['null'],
+        placeholder: 'Örn: null',
+        explanation: 'readLine() okunacak satır kalmadığında null döndürür; bu yüzden while ((satir = br.readLine()) != null) kalıbı kullanılır.'
+      },
+      {
+        type: 'mcq',
+        question: 'try (FileWriter fw = new FileWriter("a.txt")) { ... } (try-with-resources) yapısının temel avantajı nedir?',
+        options: [
+          'Dosyayı otomatik olarak sıkıştırır',
+          'Blok bitince fw.close() metodunu otomatik çağırarak kaynak sızıntısını önler',
+          'IOException yakalamaya gerek bırakmaz',
+          'Dosyayı yalnızca okunabilir yapar'
+        ],
+        answer: 1,
+        explanation: 'try-with-resources, AutoCloseable kaynakları bloktan çıkarken (hata olsa bile) otomatik olarak kapatır.'
+      },
+      {
+        type: 'mcq',
+        question: 'new FileWriter("not.txt", false) ile açılan ve içinde 100 satır bulunan bir dosyaya tek satır yazıp kapatırsak dosyada kaç satır kalır?',
+        options: ['101', '100', '1', '0'],
+        answer: 2,
+        explanation: 'append = false (overwrite) modu dosyayı sıfırlar ve yalnızca yeni yazılan 1 satırı tutar.'
+      }
+    ]);
+  </script>
+</body>
+</html>

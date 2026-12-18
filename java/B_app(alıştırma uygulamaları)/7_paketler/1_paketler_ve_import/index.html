@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>7.1 Paketler, import ve Erişim Belirleyiciler</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .matrix-ok { background: var(--success-soft); color: #166534; font-weight: 700; text-align: center !important; }
+    .matrix-no { background: var(--danger-soft); color: #991b1b; font-weight: 700; text-align: center !important; }
+    .matrix-active { outline: 3px solid var(--primary); outline-offset: -3px; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📁 Konu Özeti: Paketler (Packages), import ve Erişim Belirleyiciler</h2>
+      <ul class="summary-list">
+        <li><strong>Paketler (<code>package</code>):</strong> Sınıfları mantıksal klasörlerde gruplar ve isim çakışmalarını (<code>java.util.Date</code> vs <code>java.sql.Date</code>) önler.</li>
+        <li><strong>Erişim Belirleyiciler:</strong> <code>public</code> (her yerden), <code>protected</code> (aynı paket + farklı paketteki alt sınıflar), <em>package-private</em> / varsayılan (yalnızca aynı paket), <code>private</code> (yalnızca aynı sınıf).</li>
+        <li><strong>import Çakışması:</strong> İki farklı pakette aynı isimli sınıf (<code>Date</code>) yıldızla (<code>*</code>) içe aktarılırsa derleyici belirsizlik (<em>reference to Date is ambiguous</em>) hatası verir; çözüm tam nitelikli ad (FQCN) kullanmaktır.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: Erişim Matrisi ve import Çakışma Testi</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="modifier">Üye Erişim Belirleyicisi:</label>
+              <select id="modifier">
+                <option value="public">public</option>
+                <option value="protected">protected</option>
+                <option value="default">package-private (belirleyici yok)</option>
+                <option value="private">private</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="caller">Erişmeye Çalışan Konum:</label>
+              <select id="caller">
+                <option value="sameClass">Aynı Sınıf (com.okul.Ogrenci)</option>
+                <option value="samePkg">Aynı Paket (com.okul.SinifTest)</option>
+                <option value="diffPkgSub">Farklı Paket Alt Sınıf (com.dis.OzelOgrenci extends Ogrenci)</option>
+                <option value="diffPkg">Farklı Paket (com.dis.DisSinif)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="importMode">import Çakışma Senaryosu (<code>Date</code> sınıfı):</label>
+            <select id="importMode">
+              <option value="none">Çakışma Testi Kapalı</option>
+              <option value="ambiguous">❌ import java.util.*; + import java.sql.*; (Belirsiz)</option>
+              <option value="explicit">✅ Tam nitelikli ad: java.util.Date &amp; java.sql.Date</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ Derle ve Test Et</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Java Erişim Belirleyici Matrisi</div>
+            <table class="trace-table" id="matrixTable"></table>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span id="fileLabel">ErisimTest.java</span>
+            <span>Paket &amp; Erişim Kontrolü</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Derleyici Çıktısı</span>
+            <span class="badge badge-success" id="statusBadge">Erişim İzni Var</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('7_1', '7.1 Paketler, import ve Erişim Belirleyiciler');
+
+    const modEl = document.getElementById('modifier');
+    const callerEl = document.getElementById('caller');
+    const importEl = document.getElementById('importMode');
+    const matrixTableEl = document.getElementById('matrixTable');
+    const statusBadgeEl = document.getElementById('statusBadge');
+
+    const ACCESS = {
+      public:    { sameClass: true, samePkg: true,  diffPkgSub: true,  diffPkg: true  },
+      protected: { sameClass: true, samePkg: true,  diffPkgSub: true,  diffPkg: false },
+      default:   { sameClass: true, samePkg: true,  diffPkgSub: false, diffPkg: false },
+      private:   { sameClass: true, samePkg: false, diffPkgSub: false, diffPkg: false }
+    };
+
+    const MOD_LABELS = {
+      public: 'public',
+      protected: 'protected',
+      default: '(default)',
+      private: 'private'
+    };
+
+    function renderMatrix() {
+      const selMod = modEl.value;
+      const selCaller = callerEl.value;
+      const cols = ['sameClass', 'samePkg', 'diffPkgSub', 'diffPkg'];
+      const colNames = ['Aynı Sınıf', 'Aynı Paket', 'Farklı Pkt Alt Sınıf', 'Farklı Paket'];
+
+      let html = '<thead><tr><th>Belirleyici</th>';
+      colNames.forEach(c => { html += `<th>${c}</th>`; });
+      html += '</tr></thead><tbody>';
+
+      Object.keys(ACCESS).forEach(m => {
+        html += `<tr><td><strong>${MOD_LABELS[m]}</strong></td>`;
+        cols.forEach(c => {
+          const ok = ACCESS[m][c];
+          const isAct = (m === selMod && c === selCaller) ? 'matrix-active' : '';
+          html += `<td class="${ok ? 'matrix-ok' : 'matrix-no'} ${isAct}">${ok ? '✅ Evet' : '❌ Hayır'}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      matrixTableEl.innerHTML = html;
+    }
+
+    function buildCode() {
+      const m = modEl.value;
+      const c = callerEl.value;
+      const imp = importEl.value;
+      const modPrefix = m === 'default' ? '' : m + ' ';
+
+      if (imp !== 'none') {
+        if (imp === 'ambiguous') {
+          return `import java.util.*;\nimport java.sql.*;\n\npublic class TarihTest {\n    public static void main(String[] args) {\n        Date bugun = new Date(); // ❌ HATA: Hangi Date?\n        System.out.println(bugun);\n    }\n}`;
+        }
+        return `import java.util.Date;\n\npublic class TarihTest {\n    public static void main(String[] args) {\n        Date utilTarih = new Date();\n        java.sql.Date sqlTarih = new java.sql.Date(System.currentTimeMillis());\n        System.out.println("util.Date: " + utilTarih);\n        System.out.println("sql.Date:  " + sqlTarih);\n    }\n}`;
+      }
+
+      let code = `// Dosya 1: com/okul/Ogrenci.java\npackage com.okul;\npublic class Ogrenci {\n    ${modPrefix}int puan = 95;\n}\n\n`;
+      if (c === 'sameClass') {
+        code += `// Aynı sınıf içinden erişim:\n// Ogrenci içinde: System.out.println(this.puan);`;
+      } else if (c === 'samePkg') {
+        code += `// Dosya 2: com/okul/SinifTest.java (Aynı Paket)\npackage com.okul;\npublic class SinifTest {\n    public static void main(String[] args) {\n        Ogrenci o = new Ogrenci();\n        System.out.println(o.puan);\n    }\n}`;
+      } else if (c === 'diffPkgSub') {
+        code += `// Dosya 2: com/dis/OzelOgrenci.java (Farklı Paket + Alt Sınıf)\npackage com.dis;\nimport com.okul.Ogrenci;\npublic class OzelOgrenci extends Ogrenci {\n    public void yazdir() {\n        System.out.println(this.puan);\n    }\n}`;
+      } else {
+        code += `// Dosya 2: com/dis/DisSinif.java (Farklı Paket)\npackage com.dis;\nimport com.okul.Ogrenci;\npublic class DisSinif {\n    public static void main(String[] args) {\n        Ogrenci o = new Ogrenci();\n        System.out.println(o.puan);\n    }\n}`;
+      }
+      return code;
+    }
+
+    function runSim() {
+      const m = modEl.value;
+      const c = callerEl.value;
+      const imp = importEl.value;
+
+      renderMatrix();
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+
+      if (imp === 'ambiguous') {
+        statusBadgeEl.className = 'badge badge-danger';
+        statusBadgeEl.textContent = 'import Çakışması!';
+        JavaApp.consoleLog('console', `TarihTest.java:6: error: reference to Date is ambiguous`, 'err');
+        JavaApp.consoleLog('console', `  both class java.sql.Date in java.sql and class java.util.Date in java.util match`, 'err');
+        JavaApp.consoleLog('console', `💡 Çözüm: Açık import kullanın veya tam paket adını (java.sql.Date) yazın.`, 'warn');
+        return;
+      }
+      if (imp === 'explicit') {
+        statusBadgeEl.className = 'badge badge-success';
+        statusBadgeEl.textContent = 'Derleme Başarılı';
+        JavaApp.consoleLog('console', `util.Date: Wed Dec 18 09:00:00 TRT 2026`, 'out');
+        JavaApp.consoleLog('console', `sql.Date:  2026-12-18`, 'out');
+        JavaApp.consoleLog('console', `✅ Tam nitelikli ad (FQCN) kullanılarak isim çakışması çözüldü.`, 'info');
+        return;
+      }
+
+      const allowed = ACCESS[m][c];
+      if (allowed) {
+        statusBadgeEl.className = 'badge badge-success';
+        statusBadgeEl.textContent = 'Erişim Başarılı';
+        JavaApp.consoleLog('console', `Derleme başarılı! Erişim belirleyici (${MOD_LABELS[m]}) bu konuma izin veriyor.`, 'info');
+        JavaApp.consoleLog('console', `95`, 'out');
+      } else {
+        statusBadgeEl.className = 'badge badge-danger';
+        statusBadgeEl.textContent = 'Derleme Hatası!';
+        const reason = m === 'private'
+          ? `puan has private access in com.okul.Ogrenci`
+          : m === 'default'
+            ? `puan is not public in com.okul.Ogrenci; cannot be accessed from outside package`
+            : `puan has protected access in com.okul.Ogrenci`;
+        JavaApp.consoleLog('console', `error: ${reason}`, 'err');
+        JavaApp.consoleLog('console', `💡 ${MOD_LABELS[m]} üyeye seçilen konumdan doğrudan erişilemez.`, 'warn');
+      }
+    }
+
+    modEl.addEventListener('change', runSim);
+    callerEl.addEventListener('change', runSim);
+    importEl.addEventListener('change', runSim);
+    document.getElementById('runBtn').addEventListener('click', runSim);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      modEl.value = 'protected';
+      callerEl.value = 'diffPkgSub';
+      importEl.value = 'none';
+      runSim();
+    });
+
+    modEl.value = 'protected';
+    callerEl.value = 'diffPkgSub';
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '7_1', [
+      {
+        type: 'mcq',
+        question: 'Önüne hiçbir erişim belirleyici yazılmayan (package-private / default) bir değişkene nereden erişilebilir?',
+        options: [
+          'Her yerden',
+          'Yalnızca aynı sınıf içinden',
+          'Yalnızca aynı paket içindeki sınıflardan',
+          'Aynı paket ve farklı paketteki alt sınıflardan'
+        ],
+        answer: 2,
+        explanation: 'Varsayılan (package-private) erişim yalnızca aynı paket içindeki sınıflara izin verir; farklı paketteki alt sınıflar bile erişemez.'
+      },
+      {
+        type: 'mcq',
+        question: 'protected ile package-private (varsayılan) arasındaki temel fark nedir?',
+        options: [
+          'protected her yerden erişilebilir',
+          'protected üyelere farklı paketteki alt sınıflardan da (kalıtım yoluyla) erişilebilir',
+          'protected yalnızca aynı sınıftan erişilebilir',
+          'Aralarında hiçbir fark yoktur'
+        ],
+        answer: 1,
+        explanation: 'protected = aynı paket + farklı paketteki alt sınıflar (subclasses).'
+      },
+      {
+        type: 'text',
+        question: 'Java\'da bir dosyanın hangi pakete ait olduğunu en üst satırda belirtmek için hangi anahtar kelime kullanılır?',
+        placeholder: 'küçük harfle yazın',
+        answer: 'package',
+        explanation: 'Bir Java kaynak dosyasının en başında (yorumlar hariç) package com.ornek; şeklinde paket bildirimi yapılır.'
+      },
+      {
+        type: 'mcq',
+        question: 'Hem java.util.* hem de java.sql.* import edildiğinde Date sınıfı kullanılırsa ne olur?',
+        options: [
+          'Otomatik olarak java.util.Date seçilir',
+          'Otomatik olarak java.sql.Date seçilir',
+          'Derleyici belirsizlik (ambiguous) hatası verir',
+          'Çalışma zamanında ClassNotFoundException oluşur'
+        ],
+        answer: 2,
+        explanation: 'İki pakette de Date sınıfı olduğu için derleyici hangisinin kastedildiğini bilemez ve derleme hatası verir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>8.4 Multithreading ve synchronized</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .states-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .st-pill {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .st-pill.runnable { background: #eff6ff; border-color: var(--primary); color: var(--primary-dark); }
+    .st-pill.blocked { background: var(--warn-soft); border-color: var(--warn); color: #92400e; }
+    .st-pill.term { background: var(--success-soft); border-color: var(--success); color: #166534; }
+    .race-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .metric-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      text-align: center;
+      font-family: monospace;
+    }
+    .metric-card.ok { border-color: var(--success); background: #f0fdf4; }
+    .metric-card.err { border-color: var(--danger); background: #fef2f2; }
+    .metric-num { font-size: 1.4rem; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>🧵 Konu Özeti: Multithreading, Race Condition ve synchronized</h2>
+      <ul class="summary-list">
+        <li><strong>Thread (İş Parçacığı):</strong> Aynı anda birden fazla görevin eşzamanlı yürütülmesini sağlar (<code>Thread</code> veya <code>Runnable</code> ile oluşturulur, <code>start()</code> ile başlatılır).</li>
+        <li><strong>Race Condition (Yarış Durumu):</strong> <code>bakiye++</code> işlemi atomik değildir (<em>Oku → Artır → Yaz</em>). İki thread aynı anda aynı eski değeri okuyup yazarsa bazı güncellemeler <strong>kaybolur</strong>.</li>
+        <li><strong><code>synchronized</code>:</strong> Kritik bölgeye aynı anda yalnızca <strong>bir thread</strong>'in girmesini (kilit / monitor) garanti eder; diğer thread <code>BLOCKED</code> durumunda bekler.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 İnteraktif Laboratuvar: Race Condition vs <code>synchronized</code> Simülatörü</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="iterInput">Her Thread'in Artırma Sayısı:</label>
+              <input type="number" id="iterInput" value="1000" min="100" max="50000" step="100">
+            </div>
+            <div class="control-group">
+              <label for="syncMode">Eşzamanlılık Koruması:</label>
+              <select id="syncMode">
+                <option value="off">❌ synchronized KAPALI (Race Condition!)</option>
+                <option value="on">✅ synchronized AÇIK (Thread-Safe)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="runBtn">▶️ 2 Thread'i Çalıştır (start + join)</button>
+            <button class="btn btn-secondary" id="resetBtn">🔄 Sıfırla</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title">Simülasyon Sonucu &amp; Thread Yaşam Döngüsü</div>
+            <div class="race-box" id="metricVisual"></div>
+            <div style="margin-top:12px;font-size:0.8rem;font-weight:700;color:var(--muted);">Thread Durum Diyagramı (Thread.State):</div>
+            <div class="states-row" id="stateDiagram">
+              <span class="st-pill">NEW</span><span>→</span>
+              <span class="st-pill runnable">RUNNABLE</span><span>⇄</span>
+              <span class="st-pill blocked">BLOCKED / WAITING</span><span>→</span>
+              <span class="st-pill term">TERMINATED</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>ThreadLab.java</span>
+            <span>Multithreading &amp; Monitor Lock</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span class="badge" id="statusBadge">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('8_4', '8.4 Multithreading ve synchronized');
+
+    const iterEl = document.getElementById('iterInput');
+    const syncEl = document.getElementById('syncMode');
+    const metricVisualEl = document.getElementById('metricVisual');
+    const statusBadgeEl = document.getElementById('statusBadge');
+
+    function buildCode() {
+      const n = parseInt(iterEl.value, 10) || 1000;
+      const isSync = syncEl.value === 'on';
+      const syncKw = isSync ? 'synchronized ' : '';
+
+      return `class BankaSayaci {
+    private int islemSayisi = 0;
+
+    public ${syncKw}void artir() {
+        islemSayisi++; // Oku -> +1 -> Yaz
+    }
+
+    public int getIslemSayisi() { return islemSayisi; }
+}
+
+public class ThreadLab {
+    public static void main(String[] args) throws InterruptedException {
+        BankaSayaci sayac = new BankaSayaci();
+        Runnable gorev = () -> {
+            for (int i = 0; i < ${n}; i++) sayac.artir();
+        };
+
+        Thread t1 = new Thread(gorev, "Thread-1");
+        Thread t2 = new Thread(gorev, "Thread-2");
+        t1.start(); t2.start();
+        t1.join();  t2.join();
+
+        System.out.println("Beklenen: " + (${n} * 2));
+        System.out.println("Gerçekleşen: " + sayac.getIslemSayisi());
+    }
+}`;
+    }
+
+    function runSim() {
+      const n = Math.max(100, Math.min(50000, parseInt(iterEl.value, 10) || 1000));
+      const isSync = syncEl.value === 'on';
+      const expected = n * 2;
+
+      JavaApp.setCode('java-code', buildCode());
+      JavaApp.consoleClear('console');
+
+      let actual = expected;
+      let lost = 0;
+
+      if (!isSync) {
+        // Gerçekçi kayıp güncelleme (race condition) simülasyonu
+        const lossRatio = 0.08 + Math.random() * 0.18;
+        lost = Math.max(1, Math.floor(expected * lossRatio));
+        actual = expected - lost;
+      }
+
+      JavaApp.consoleLog('console', `[Thread-1] ve [Thread-2] başlatıldı (start)...`, 'info');
+      if (!isSync) {
+        JavaApp.consoleLog('console', `⚠️ Çakışma örneği: T1 ve T2 aynı anda islemSayisi=142 okudu, ikisi de 143 yazdı! (1 artış kayboldu)`, 'warn');
+      } else {
+        JavaApp.consoleLog('console', `🔒 Monitor kilidi aktif: T1 kritik bölgedeyken T2 BLOCKED durumunda bekledi.`, 'info');
+      }
+      JavaApp.consoleLog('console', `Beklenen:    ${expected}`, 'out');
+      JavaApp.consoleLog('console', `Gerçekleşen: ${actual}`, isSync ? 'out' : 'err');
+
+      if (isSync) {
+        statusBadgeEl.className = 'badge badge-success';
+        statusBadgeEl.textContent = 'Thread-Safe (Kayıp Yok)';
+      } else {
+        statusBadgeEl.className = 'badge badge-danger';
+        statusBadgeEl.textContent = `Race Condition (-${lost} kayıp)`;
+      }
+
+      metricVisualEl.innerHTML = `
+        <div class="metric-card">
+          <div>Beklenen Toplam</div>
+          <div class="metric-num">${expected}</div>
+          <small>2 × ${n}</small>
+        </div>
+        <div class="metric-card ${isSync ? 'ok' : 'err'}">
+          <div>Gerçekleşen Sonuç</div>
+          <div class="metric-num" style="color:${isSync ? 'var(--success)' : 'var(--danger)'};">${actual}</div>
+          <small>${isSync ? '✅ 0 kayıp güncelleme' : `❌ ${lost} güncelleme kayboldu!`}</small>
+        </div>
+      `;
+    }
+
+    iterEl.addEventListener('input', () => JavaApp.setCode('java-code', buildCode()));
+    syncEl.addEventListener('change', runSim);
+    document.getElementById('runBtn').addEventListener('click', runSim);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      iterEl.value = 1000;
+      syncEl.value = 'off';
+      runSim();
+    });
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '8_4', [
+      {
+        type: 'mcq',
+        question: 'Yeni bir thread\'i gerçekten ayrı bir iş parçacığı olarak başlatmak için hangi metot çağrılmalıdır?',
+        options: ['t.run()', 't.start()', 't.init()', 't.execute()'],
+        answer: 1,
+        explanation: 't.run() doğrudan çağrılırsa yeni thread açmaz, mevcut thread içinde sıradan metot gibi çalışır. Yeni thread için t.start() çağrılır.'
+      },
+      {
+        type: 'mcq',
+        question: 'İki thread\'in paylaşılan bir sayacı korumasız şekilde artırması sonucu beklenenden küçük bir değer çıkmasına ne ad verilir?',
+        options: ['Deadlock', 'Race Condition (Yarış Durumu)', 'StackOverflow', 'Garbage Collection'],
+        answer: 1,
+        explanation: 'Ortak veriye eşzamanlı ve senkronize edilmemiş erişim sonucu oluşan tutarsızlığa Race Condition denir.'
+      },
+      {
+        type: 'text',
+        question: 'Bir metodun veya kod bloğunun aynı anda yalnızca bir thread tarafından çalıştırılmasını sağlayan Java anahtar kelimesi nedir?',
+        placeholder: 'küçük harfle yazın',
+        answer: 'synchronized',
+        explanation: 'synchronized anahtar kelimesi nesne/sınıf üzerinde kilit (monitor lock) kullanarak karşılıklı dışlama (mutual exclusion) sağlar.'
+      },
+      {
+        type: 'mcq',
+        question: 'main thread\'inin, t1 thread\'i işini bitirene kadar beklemesi için hangi metot çağrılır?',
+        options: ['t1.sleep()', 't1.join()', 't1.stop()', 't1.yield()'],
+        answer: 1,
+        explanation: 't1.join(), çağrıldığı thread\'i (main) t1 sonlanana (TERMINATED) kadar bekletir.'
+      }
+    ]);
+  </script>
+</body>
+</html>

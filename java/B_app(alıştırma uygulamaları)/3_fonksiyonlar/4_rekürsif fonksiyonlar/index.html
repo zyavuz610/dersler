@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3.4 - Rekürsif (Özyinelemeli) Fonksiyonlar</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+  <style>
+    .call-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .stack-item {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border-left: 4px solid var(--primary);
+      background: #fff;
+      font-family: monospace;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .stack-item.base { border-left-color: var(--success); background: var(--success-soft); }
+    .stack-item.overflow { border-left-color: var(--danger); background: var(--danger-soft); color: #991b1b; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container">
+    <section class="card">
+      <h2>📚 Özet Bilgi: Rekürsif (Özyinelemeli) Fonksiyonlar</h2>
+      <ul class="summary-list">
+        <li>Bir metodun kendi kendini çağırmasına <strong>rekürsiyon (özyineleme)</strong> denir.</li>
+        <li>Her geçerli rekürsif metodun iki temel parçası vardır: <strong>1) Taban Durum (Base Case)</strong> — özyinelemeyi durdurur; <strong>2) Özyinelemeli Adım</strong> — problemi küçülterek taban duruma yaklaştırır.</li>
+        <li>Her özyinelemeli çağrı bellekteki <strong>Çağrı Yığınına (Call Stack)</strong> yeni bir çerçeve ekler (dalış); taban duruma ulaşınca sonuçlar geriye doğru toplanarak yığından çıkar (çıkış).</li>
+        <li>Taban durum unutulursa veya taban duruma yaklaşılmazsa çağrı yığını dolar ve <code>StackOverflowError</code> hatası oluşur!</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>🧪 Canlı Çağrı Yığını (Call Stack) Laboratuvarı</h2>
+      <div class="lab-grid">
+        <div>
+          <div class="control-row">
+            <div class="control-group">
+              <label for="fn-select">Rekürsif Fonksiyon</label>
+              <select id="fn-select">
+                <option value="fact">Faktöriyel: fact(n)</option>
+                <option value="fib">Fibonacci: fib(n)</option>
+                <option value="pow">Üs Alma: us(2, n)</option>
+                <option value="digits">Basamak Toplamı: basamakTop(n)</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label for="n-input"><code>n</code> Değeri</label>
+              <input type="number" id="n-input" value="5" min="0" max="999999">
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="no-base">
+            <span><strong>💥 Taban Durumu (Base Case) Kapat:</strong> <code>StackOverflowError</code> simülasyonu</span>
+          </label>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="run-btn">▶ Çalıştır</button>
+          </div>
+
+          <div class="visual-box">
+            <div class="visual-title" id="stack-title">Çağrı Yığını (Call Stack — En Üstteki Aktif Çağrı)</div>
+            <div class="call-stack" id="call-stack"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <span>RekursifLab.java</span>
+            <span>Canlı Java Kodu</span>
+          </div>
+          <pre class="code-box" id="java-code"></pre>
+
+          <div class="console-header">
+            <span>Konsol Çıktısı</span>
+            <span id="status-badge" class="badge badge-success">Hazır</span>
+          </div>
+          <div class="console-box" id="console"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px;overflow-x:auto;">
+        <h3>📋 Dalış (Push) ve Dönüş (Pop) İzleme Tablosu</h3>
+        <table class="trace-table">
+          <thead>
+            <tr>
+              <th>Sıra</th>
+              <th>Yön</th>
+              <th>Çağrı</th>
+              <th>Açıklama / Dönüş Değeri</th>
+            </tr>
+          </thead>
+          <tbody id="trace-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="card" id="quiz-root"></div>
+  </main>
+
+  <script src="../../assets/app-core.js"></script>
+  <script>
+    JavaApp.initTopbar('3_4', '3.4 - Rekürsif (Özyinelemeli) Fonksiyonlar');
+
+    const fnSelect = document.getElementById('fn-select');
+    const nInput = document.getElementById('n-input');
+    const noBase = document.getElementById('no-base');
+    const callStackEl = document.getElementById('call-stack');
+    const stackTitle = document.getElementById('stack-title');
+    const traceBody = document.getElementById('trace-body');
+    const statusBadge = document.getElementById('status-badge');
+
+    function clampN(fn, raw) {
+      let n = parseInt(raw, 10);
+      if (isNaN(n) || n < 0) n = 0;
+      if (fn === 'fact' && n > 8) n = 8;
+      if (fn === 'fib' && n > 6) n = 6;
+      if (fn === 'pow' && n > 8) n = 8;
+      if (fn === 'digits' && n > 999999) n = 999999;
+      return n;
+    }
+
+    function buildJavaCode(fn, n, disableBase) {
+      let methodCode = '';
+      let callExpr = '';
+      if (fn === 'fact') {
+        callExpr = `fact(${n})`;
+        methodCode = `    static int fact(int n) {
+        ${disableBase ? '// TABAN DURUM KAPATILDI! (Sonsuz rekursiyon)' : 'if (n <= 1) return 1; // Taban durum (Base case)'}
+        return n * fact(n - 1);
+    }`;
+      } else if (fn === 'fib') {
+        callExpr = `fib(${n})`;
+        methodCode = `    static int fib(int n) {
+        ${disableBase ? '// TABAN DURUM KAPATILDI! (Sonsuz rekursiyon)' : 'if (n <= 1) return n; // Taban durum (Base case)'}
+        return fib(n - 1) + fib(n - 2);
+    }`;
+      } else if (fn === 'pow') {
+        callExpr = `us(2, ${n})`;
+        methodCode = `    static int us(int taban, int ust) {
+        ${disableBase ? '// TABAN DURUM KAPATILDI! (Sonsuz rekursiyon)' : 'if (ust == 0) return 1; // Taban durum (Base case)'}
+        return taban * us(taban, ust - 1);
+    }`;
+      } else {
+        callExpr = `basamakTop(${n})`;
+        methodCode = `    static int basamakTop(int n) {
+        ${disableBase ? '// TABAN DURUM KAPATILDI! (Sonsuz rekursiyon)' : 'if (n < 10) return n; // Taban durum (Base case)'}
+        return (n % 10) + basamakTop(n / 10);
+    }`;
+      }
+
+      return `public class RekursifLab {
+${methodCode}
+
+    public static void main(String[] args) {
+        int sonuc = ${callExpr};
+        System.out.println("Sonuc: " + sonuc);
+    }
+}`;
+    }
+
+    function runSim() {
+      const fn = fnSelect.value;
+      const n = clampN(fn, nInput.value);
+      const disableBase = noBase.checked;
+
+      JavaApp.setCode('java-code', buildJavaCode(fn, n, disableBase));
+      JavaApp.consoleClear('console');
+      callStackEl.innerHTML = '';
+      traceBody.innerHTML = '';
+
+      if (disableBase) {
+        statusBadge.className = 'badge badge-danger';
+        statusBadge.textContent = 'StackOverflowError!';
+        stackTitle.textContent = '💥 Çağrı Yığını Taştı (StackOverflowError)';
+
+        const frames = [];
+        for (let i = 0; i < 8; i++) {
+          const arg = fn === 'digits' ? Math.floor(n / Math.pow(10, i)) : n - i;
+          const label = fn === 'pow' ? `us(2, ${arg})` : `${fn}(${arg})`;
+          frames.push(`<div class="stack-item overflow"><span>#${i + 1} ${label}</span><span>Bekliyor...</span></div>`);
+          traceBody.innerHTML += `<tr><td>${i + 1}</td><td>⬇ Dalış</td><td>${label}</td><td>Taban durum yok, devam ediyor...</td></tr>`;
+        }
+        frames.push(`<div class="stack-item overflow"><span>... (binlerce çerçeve) ...</span><span>💥 TAŞTI!</span></div>`);
+        callStackEl.innerHTML = frames.join('');
+
+        JavaApp.consoleLog('console', `Exception in thread "main" java.lang.StackOverflowError`, 'err');
+        JavaApp.consoleLog('console', `    at RekursifLab.${fn === 'pow' ? 'us' : fn}(RekursifLab.java:4)`, 'err');
+        JavaApp.consoleLog('console', `    at RekursifLab.${fn === 'pow' ? 'us' : fn}(RekursifLab.java:4)`, 'err');
+        JavaApp.consoleLog('console', `💡 Taban durum (base case) olmadığı için çağrı yığını doldu ve JVM işlemi sonlandırdı.`, 'warn');
+        return;
+      }
+
+      const trace = [];
+      const maxStackFrames = [];
+      let currentStack = [];
+
+      function pushFrame(name) {
+        currentStack.push(name);
+        if (currentStack.length > maxStackFrames.length) {
+          maxStackFrames.length = 0;
+          maxStackFrames.push(...currentStack);
+        }
+        trace.push({ dir: '⬇ Dalış', call: name, info: `Derinlik ${currentStack.length}` });
+      }
+      function popFrame(name, val, isBase) {
+        trace.push({ dir: '⬆ Çıkış', call: name, info: `${isBase ? '[Taban Durum] ' : ''}return ${val}` });
+        currentStack.pop();
+      }
+
+      function simFact(k) {
+        const name = `fact(${k})`;
+        pushFrame(name);
+        if (k <= 1) { popFrame(name, 1, true); return 1; }
+        const r = k * simFact(k - 1);
+        popFrame(name, r, false);
+        return r;
+      }
+      function simFib(k) {
+        const name = `fib(${k})`;
+        pushFrame(name);
+        if (k <= 1) { popFrame(name, k, true); return k; }
+        const r = simFib(k - 1) + simFib(k - 2);
+        popFrame(name, r, false);
+        return r;
+      }
+      function simPow(k) {
+        const name = `us(2, ${k})`;
+        pushFrame(name);
+        if (k === 0) { popFrame(name, 1, true); return 1; }
+        const r = 2 * simPow(k - 1);
+        popFrame(name, r, false);
+        return r;
+      }
+      function simDigits(k) {
+        const name = `basamakTop(${k})`;
+        pushFrame(name);
+        if (k < 10) { popFrame(name, k, true); return k; }
+        const r = (k % 10) + simDigits(Math.floor(k / 10));
+        popFrame(name, r, false);
+        return r;
+      }
+
+      let ans = 0;
+      if (fn === 'fact') ans = simFact(n);
+      else if (fn === 'fib') ans = simFib(n);
+      else if (fn === 'pow') ans = simPow(n);
+      else ans = simDigits(n);
+
+      statusBadge.className = 'badge badge-success';
+      statusBadge.textContent = 'Başarılı';
+      stackTitle.textContent = `Maksimum Çağrı Yığını Derinliği: ${maxStackFrames.length} Çerçeve`;
+
+      callStackEl.innerHTML = maxStackFrames.map((f, idx) => {
+        const isTop = idx === maxStackFrames.length - 1;
+        return `<div class="stack-item ${isTop ? 'base' : ''}"><span>Çerçeve #${idx + 1}: ${f}</span><span>${isTop ? '✅ Taban Durum' : 'Bekliyor'}</span></div>`;
+      }).join('');
+
+      traceBody.innerHTML = trace.map((t, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${t.dir}</td>
+          <td>${t.call}</td>
+          <td>${t.info}</td>
+        </tr>
+      `).join('');
+
+      JavaApp.consoleLog('console', `Toplam rekürsif çağrı sayısı: ${trace.length / 2}`, 'info');
+      JavaApp.consoleLog('console', `Maksimum yığın derinliği: ${maxStackFrames.length}`, 'info');
+      JavaApp.consoleLog('console', `Sonuc: ${ans}`, 'out');
+    }
+
+    fnSelect.addEventListener('change', () => {
+      if (fnSelect.value === 'digits') nInput.value = 4729;
+      else if (fnSelect.value === 'fib') nInput.value = 4;
+      else nInput.value = 5;
+      runSim();
+    });
+    nInput.addEventListener('input', runSim);
+    noBase.addEventListener('change', runSim);
+    document.getElementById('run-btn').addEventListener('click', runSim);
+
+    runSim();
+
+    JavaApp.initQuiz('quiz-root', '3_4', [
+      {
+        type: 'mcq',
+        question: 'Bir rekürsif metotta taban durum (base case) unutulursa çalışma zamanında hangi hata oluşur?',
+        options: [
+          'NullPointerException',
+          'OutOfMemoryError',
+          'StackOverflowError',
+          'ArithmeticException'
+        ],
+        answer: 2,
+        explanation: 'Sonsuz özyineleme çağrı yığınını (Call Stack) hızla doldurur ve JVM StackOverflowError fırlatır.'
+      },
+      {
+        type: 'text',
+        question: 'Aşağıdaki rekürsif metot f(4) ile çağrıldığında hangi değeri döndürür?',
+        code: 'static int f(int n) {\n    if (n == 0) return 0;\n    return n + f(n - 1);\n}',
+        answer: ['10'],
+        placeholder: 'Sayısal sonuç...',
+        explanation: '4 + 3 + 2 + 1 + 0 = 10 değerini döndürür.'
+      },
+      {
+        type: 'text',
+        question: 'basamakTop(358) çağrısı kaç değerini döndürür?',
+        answer: ['16'],
+        placeholder: 'Sayısal sonuç...',
+        explanation: '3 + 5 + 8 = 16.'
+      },
+      {
+        type: 'mcq',
+        question: 'Klasik özyinelemeli fib(n) = fib(n-1) + fib(n-2) fonksiyonu büyük n değerlerinde neden yavaştır?',
+        options: [
+          'Java\'da toplama işlemi yavaştır',
+          'Aynı alt problemleri tekrar tekrar hesaplar (üstel zaman O(2^n))',
+          'int veri tipi yetersizdir',
+          'Taban durumu yoktur'
+        ],
+        answer: 1,
+        explanation: 'Örneğin fib(5) hesaplanırken fib(3) ve fib(2) defalarca yeniden hesaplanır; bu da üstel büyümeye yol açar.'
+      }
+    ]);
+  </script>
+</body>
+</html>
