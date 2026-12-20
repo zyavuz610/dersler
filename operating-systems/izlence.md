@@ -15,6 +15,10 @@
 | 9 Aralık | 12. Hafta | 9. ders | tarifeleme algoritmaları, FCFS, SJF, SRT, öncelikli algoritmalar, RR tarifeleme, Python ile uygulamalar,  *(Sonraki hafta: süreçler arası haberleşme)* |
 | 16 Aralık | 13. Hafta | 10. ders | Süreçler arası haberleşme, boru hattı (pipe), paylaşımlı bellek (shared memory), mesajlaşma (message passing). | 
 | 16 Aralık | 2. Hafta | 11. ders (online telafi dersi) | Soket programlama örnek python kodları. | 
+| 23 Aralık | 14. Hafta | 12. ders | -- | 
+| ? Aralık | 1. Hafta | 13. ders | -- | 
+| 30 Aralık | 15. Hafta | 14. ders | -- | 
+| 6 Ocak | 16. Hafta | Final sınavı | -- | 
 
 ## 5. Hafta (21 Ekim) Notları ve Uygulama
 
