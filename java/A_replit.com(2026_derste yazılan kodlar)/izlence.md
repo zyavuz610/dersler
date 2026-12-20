@@ -1,6 +1,6 @@
 # Nesneye Dayalı Programlama - İzlence
 
-| Ders Yapılan Tarih | Hafta No | Telafi Açıklaması | İşlenen Konular |
+| Ders Yapılan Tarih | Hafta No | Açıklamalar | İşlenen Konular |
 | :--- | :---: | :--- | :--- |
 | 4 Ekim | 4. Hafta | 1. ders | Programlamaya ve nesneye dayalı programlamaya giriş, temel Linux komutları, ilk program (`Hello World`), Java programı derleme ve çalıştırma, değişken tanımlama |
 | 19 Ekim | 6. Hafta | 2. ders (28 Ekim Telafi dersi) | Veri türleri, değişken tanımlama, atama operatörü, tür dönüştürme, aritmetik / karşılaştırma / mantıksal operatörler |
@@ -14,7 +14,11 @@
 | 8 Aralık | 3. Hafta | 8. ders (3. haftanın telafisi) | `String` ile ilgili örnekler, dizilerle ilgili örnekler ve uygulamalar, yerelde Java kurulumu |
 | 9 Aralık | 12. Hafta | 9. ders | `String` ile ilgili örnekler, dizilerle ilgili örnekler ve uygulamalar, yerelde Java kurulumu |
 | 16 Aralık | 13. Hafta | 10. ders | Fonksiyonlar / metotlar, fonksiyonların genel yapısı, parametreler, dönüş tipi, fonksiyon ile kod yazımı |
-| 18 Aralık | 14. Hafta | 11. ders (2. haftanın online telafi) | Metotlar ve parametre aktarımı, geri dönüş tipi, farklı metot tanımlama örnekleri |
+| 18 Aralık | 2. Hafta | 11. ders (2. haftanın online telafi) | Metotlar ve parametre aktarımı, geri dönüş tipi, farklı metot tanımlama örnekleri |
+| 23 Aralık | 14. Hafta | 12. ders | ?? |
+| ?? Aralık | 1. Hafta | 13. ders | ?? |
+| 30 Aralık | 15. Hafta | 14. ders | ?? |
+| 6 Ocak | 16. Hafta | Final Sınavı | ?? |
 
 ## Yerelde Java Kurulumu Notları
 
