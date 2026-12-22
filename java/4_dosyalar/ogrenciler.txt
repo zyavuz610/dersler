@@ -1,16 +1,17 @@
-mehmet ali
-mehmet ali yılmaz
-mehmet ali
-mehmet ali yılmaz
-mehmet ali
-mehmet ali yılmaz
-mehmet ali
-mehmet ali yılmaz
-ali
-ahmet
-elif
-zeynep
-betul
-emin
-emir
-yaman
+Girilen Ad: osman 
+Girilen Ad: yaman 
+Girilen Ad: haman 
+Girilen Ad: saman 
+Girilen Ad: zaman 
+Girilen Ad: ali 
+Girilen Ad: ahmet 
+Girilen Ad: zaman 
+Girilen Ad: hasan 
+Girilen Ad: yaman 
+Dosyaya kayıt işlemi tmm
+Girilen Ad: ali 
+Dosyaya kayıt işlemi tmm
+Girilen Ad: ahmet 
+Dosyaya kayıt işlemi tmm
+Girilen Ad: mehmet 
+Dosyaya kayıt işlemi tmm
