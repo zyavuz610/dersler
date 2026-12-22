@@ -12,10 +12,11 @@ import java.io.IOException;
 class FileSinifiVeExistsCikti {
 
     public static void main(String[] args) {
-        File dosya = new File("test_notlar.txt");
-
+        File dosya; 
+        dosya = new File("test_notlar.txt");
         System.out.println("1. Var mı? : " + dosya.exists());
 
+        
         try {
             boolean ilk = dosya.createNewFile();
             boolean ikinci = dosya.createNewFile();

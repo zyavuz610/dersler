@@ -15,11 +15,11 @@ class PassByValueCikti {
     }
 
     public static void main(String[] args) {
-        int x = 4;
-        int y = 6;
-        int z = islem(x, y);
+        int a = 4;
+        int b = 6;
+        int z = islem(a, b);
 
-        System.out.println("Main içi  -> x: " + x + ", y: " + y + ", z: " + z);
+        System.out.println("Main içi  -> a: " + a + ", b: " + b + ", z: " + z);
     }
 }
 /*
