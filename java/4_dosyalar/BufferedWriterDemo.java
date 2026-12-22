@@ -3,7 +3,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.Scanner;
 
-public class TamponluYaz {
+public class BufferedWriterDemo {
     public static void main(String[] args) {
         String girilen;
         Scanner input = new Scanner(System.in);

@@ -2,7 +2,7 @@ import java.io.FileWriter;  // dosya işlemleri için
 import java.io.IOException; //  hata yakalama için
 import java.util.Scanner;   // klavyeden veri girişi için
 
-public class DosyaYaz {
+public class FileWriterDemo {
     public static void main(String[] a) {
         Scanner input = new Scanner(System.in);
         String girilen;

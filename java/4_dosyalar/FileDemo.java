@@ -1,7 +1,7 @@
 import java.io.File;
 import java.io.IOException;
 
-public class Dosya {
+public class FileDemo {
     public static void main(String[] args) {
         // Dosya nesnesi oluşturulur (Henüz diskte oluşturulmadı! Sadece bir yol temsil eder):
         File dosya = new File("ogrenciler.txt");
