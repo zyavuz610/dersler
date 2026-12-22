@@ -15,8 +15,8 @@
 | 9 Aralık | 12. Hafta | 9. ders | `String` ile ilgili örnekler, dizilerle ilgili örnekler ve uygulamalar, yerelde Java kurulumu |
 | 16 Aralık | 13. Hafta | 10. ders | Fonksiyonlar / metotlar, fonksiyonların genel yapısı, parametreler, dönüş tipi, fonksiyon ile kod yazımı |
 | 18 Aralık | 2. Hafta | 11. ders (2. haftanın online telafi) | Metotlar ve parametre aktarımı, geri dönüş tipi, farklı metot tanımlama örnekleri |
+| 22 Aralık | 1. Hafta | 12. ders | Dosya tanımlama ve yazma işlemleri, try-catch istisna yönetimine giriş, File, FileWriter, BufferedWriter, PrintWriter sınıfları |
 | 23 Aralık | 14. Hafta | 12. ders | ?? |
-| ?? Aralık | 1. Hafta | 13. ders | ?? |
 | 30 Aralık | 15. Hafta | 14. ders | ?? |
 | 6 Ocak | 16. Hafta | Final Sınavı | ?? |
 
