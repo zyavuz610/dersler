@@ -17,7 +17,9 @@ public class PrintWriterDemo {
                 if (girilen.equals("q") || girilen.equals("Q")){
                     break;
                 }
-                pw.printf("Girilen Ad: %s \n",girilen);
+                double hesap = 120.255;
+                pw.printf("Ad: %-15s -> %10.2f TL \n",girilen,hesap);
+                //pw.printf("Ad: " + girilen + " " + girilen + "\n");
             }
             pw.println("Dosyaya kayıt işlemi tmm");
             pw.close();

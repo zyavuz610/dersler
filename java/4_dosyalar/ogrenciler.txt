@@ -15,3 +15,35 @@ Girilen Ad: ahmet
 Dosyaya kayıt işlemi tmm
 Girilen Ad: mehmet 
 Dosyaya kayıt işlemi tmm
+Girilen Ad: ali             
+Girilen Ad: ahmet           
+Dosyaya kayıt işlemi tmm
+Ad: ali                  
+Ad: ahmet                
+Ad: mehmet               
+Dosyaya kayıt işlemi tmm
+Ad: ali                 ali                 
+Ad: ahmet               ahmet               
+Ad: mehmet              mehmet              
+Ad: selami              selami              
+Dosyaya kayıt işlemi tmm
+Ad: ali ali
+Ad: ahmet ahmet
+Dosyaya kayıt işlemi tmm
+Ad: ali           20,255000 nAd: ahmet           20,255000 nDosyaya kayıt işlemi tmm
+Ad: ali           20,255 
+Ad: yaman           20,255 
+Dosyaya kayıt işlemi tmm
+Ad: zafer          20,255 
+Ad: selam          20,255 
+Dosyaya kayıt işlemi tmm
+Ad: ahmet           -> 20,26 TL 
+Ad: ali             -> 20,26 TL 
+Ad: elif            -> 20,26 TL 
+Dosyaya kayıt işlemi tmm
+Ad: ali             ->      20,26 TL 
+Ad: erman           ->      20,26 TL 
+Dosyaya kayıt işlemi tmm
+Ad: ahmet           ->     120,26 TL 
+Ad: erman           ->     120,26 TL 
+Dosyaya kayıt işlemi tmm
