@@ -3,12 +3,13 @@ import java.io.IOException; //  hata yakalama için
 import java.util.Scanner;   // klavyeden veri girişi için
 
 public class DosyaYaz {
-    public static void main(String[] args) {
+    public static void main(String[] a) {
         Scanner input = new Scanner(System.in);
-        // FileWriter kullanımı
-        while(true){
+        String girilen;
+        /*  eski kod
+         while(true){
             System.out.print("İsim (çıkmak için q): ");
-            String girilen = input.next();
+            girilen = input.next();
             if (girilen.equals("q") || girilen.equals("Q")){
                 break;
             }
@@ -19,6 +20,22 @@ public class DosyaYaz {
             }catch(IOException ioe){
                 System.out.println("Dosya işlemlerinde hata " + ioe.getMessage() );
             }  
+        }
+        */
+        FileWriter dosya;
+        try{
+            dosya = new FileWriter("ogrenciler.txt",true);
+            while(true){
+                System.out.print("İsim (çıkmak için q): ");
+                girilen = input.next();
+                if (girilen.equals("q") || girilen.equals("Q")){
+                    break;
+                }
+                dosya.write(girilen + "\n");
+            }
+            dosya.close();
+        }catch(IOException e){
+            System.out.println("Dosya işlemlerinde hata " + e.getMessage());    
         }
 
     }    
