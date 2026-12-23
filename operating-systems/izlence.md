@@ -8,7 +8,7 @@
 | -  | 28 Ekim | Tatil (öğleden sonra) | Ders yapılmadı |
 | 3 Kasım | 3. Hafta | 4. ders (Telafi dersi) | Linux komutları tekrarı, softlink & hardlink, işletim sistemi yapıları (dual mode, monolitik, microkernel), sistem çağrıları |
 | 4 Kasım | 7. Hafta | 5. ders | Süreç ve program tanımı, süreç bellek yapısı, süreç durumları ve geçiş mantığı (5 durum), süreç PCB, süreç bağlam değiştirme |
-| 11 Kasım | 8. Hafta | **Arasınav Haftası** | 4 soruluk arasınav uygulandı |
+| 11 Kasım | 8. Hafta | **Arasınav Haftası** | 6 soruluk arasınav uygulandı |
 | 18 Kasım | 9. Hafta | 6. ders *(derse gelen olmadı)* | Planlanan konu: thread (process görüntüleme ve ayrı bellekler, aynı process içinde thread çalıştırma, thread fonksiyonu tanımlama ve parametre aktarma) |
 | 25 Kasım | 10. Hafta | 7. ders | Thread nedir ve process'ten farkı, ders notu teorik anlatımı, Python ile thread programlama uygulaması, birden çok thread'in otomatik oluşturulup çalıştırılması |
 | 2 Aralık | 11. Hafta | 8. ders | Thread oluşturma örnekleri (`1.py`), parametre alan thread (`2.py`), liste halinde dinamik thread (`3.py`), senkronizasyon içermeyen sayaç problemi (`4.py`), senkronizasyon içeren sayaç problemi (`5.py`), senkronizasyon ve yarış durumu. **Ödev:** Sanal makineye 2 Linux dağıtımı (Ubuntu, Fedora) kurup `ps -aux` ile süreç gözetleme *(Sonraki hafta: tarifeleme algoritmaları)* |
@@ -16,7 +16,7 @@
 | 16 Aralık | 13. Hafta | 10. ders | Süreçler arası haberleşme, boru hattı (pipe), paylaşımlı bellek (shared memory), mesajlaşma (message passing). | 
 | 16 Aralık | 2. Hafta | 11. ders (online telafi dersi) | Soket programlama örnek python kodları. | 
 | 23 Aralık | 14. Hafta | 12. ders | -- | 
-| ? Aralık | 1. Hafta | 13. ders | -- | 
+| 23 Aralık | 1. Hafta (telafi dersi) | 13. ders | -- | 
 | 30 Aralık | 15. Hafta | 14. ders | -- | 
 | 6 Ocak | 16. Hafta | Final sınavı | -- | 
 
