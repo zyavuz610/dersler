@@ -10,7 +10,7 @@ class Soru4_TersGezinmeDegisiklik {
     public static void main(String[] args) {
         int[] notlar = {80, 95, 70, 85};
 
-        for (int i = notlar.length - 1; i >= 0; i--) {
+        for (int i = notlar.length-1; i >= 0; i--) {
             System.out.print(notlar[i] + " ");
         }
     }

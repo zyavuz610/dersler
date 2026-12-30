@@ -4,19 +4,16 @@
  * SORU:
  * Aşağıdaki programda puanArtir metodu void olarak tanımlanmıştır.
  * Verilen değişiklik yapıldığında program nasıl çalışır ve ekran çıktısı ne olur?
- *
  * DEĞİŞİKLİK SENARYOSU:
  * puanArtir metodunun dönüş tipi 'int' yapılıp sonuna 'return puan;' eklenirse ve
  * main metodundaki 'puanArtir(oyuncuPuani);' satırı
  * 'oyuncuPuani = puanArtir(oyuncuPuani);' şeklinde değiştirilirse çıktı ne olur?
  */
 class PassByValueDegisiklik {
-
     public static void puanArtir(int puan) {
         puan = puan + 25;
         System.out.println("Metot içi puan: " + puan);
     }
-
     public static void main(String[] args) {
         int oyuncuPuani = 100;
         puanArtir(oyuncuPuani);

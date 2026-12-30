@@ -10,28 +10,22 @@ class MethodOverloadingCikti {
     public static double kdvliFiyat(double hamFiyat, double kdvOrani) {
         return hamFiyat + (hamFiyat * (kdvOrani / 100.0));
     }
-
     public static double kdvliFiyat(double hamFiyat) {
         return kdvliFiyat(hamFiyat, 20.0);
     }
-
     public static void selamla(String isim, String unvan) {
         System.out.println("Merhaba, " + unvan + " " + isim);
     }
-
     public static void selamla(String isim) {
         selamla(isim, "Sayın");
     }
-
     public static void selamla() {
         selamla("Misafir", "Sayın");
     }
-
     public static void main(String[] args) {
         selamla("Ayşe", "Dr.");
         selamla("Kerem");
         selamla();
-
         System.out.println("Fiyat 1: " + kdvliFiyat(500.0));
         System.out.println("Fiyat 2: " + kdvliFiyat(200.0, 10.0));
     }

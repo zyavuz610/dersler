@@ -5,19 +5,21 @@
  * Aşağıdaki Java programı çalıştırıldığında ekran çıktısı ne olur?
  * Pass-by-Value (Değer ile Çağırma) kuralını dikkate alarak adım adım açıklayınız.
  */
-class PassByValueCikti {
+public class PassByValueCikti {
 
     public static int islem(int a, int b) {
         a = a * 2;
         b = b + 5;
-        System.out.println("Metot içi -> a: " + a + ", b: " + b);
+        System.out.println("Metot içi 1 -> a: " + a + ", b: " + b);
         return a + b;
     }
 
     public static void main(String[] args) {
         int a = 4;
         int b = 6;
-        int z = islem(a, b);
+        int z = 0;
+        System.out.println("Main içi 1  -> a: " + a + ", b: " + b + ", z: " + z);
+        z = islem(a, b);
 
         System.out.println("Main içi  -> a: " + a + ", b: " + b + ", z: " + z);
     }
